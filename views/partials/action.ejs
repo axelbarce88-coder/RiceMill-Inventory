@@ -1,0 +1,17 @@
+<%#
+  A POST action button (workflow transitions, archive, void...). Always CSRF-protected; optional confirm dialog,
+  optional reason field, and a one-time idempotency key.
+  params: action, label, icon, kind (primary|secondary|danger|gold), confirm, reason (label for a required reason input), fields {name: value}
+%>
+<form method="post" action="<%= action %>" class="inline-flex flex-wrap items-center gap-2" <% if (locals.confirm) { %>data-confirm="<%= confirm %>"<% } %>>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+  <% if (locals.fields) { Object.keys(fields).forEach(function (k) { %><input type="hidden" name="<%= k %>" value="<%= fields[k] %>"><% }) } %>
+  <% if (locals.reason) { %>
+    <label class="sr-only" for="reason_<%= action.replace(/\W/g, '_') %>"><%= reason %></label>
+    <input id="reason_<%= action.replace(/\W/g, '_') %>" name="reason" class="input input-sm w-56" placeholder="<%= reason %>" required maxlength="255">
+  <% } %>
+  <button type="submit" class="<%= { primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-danger', gold: 'btn-gold' }[locals.kind || 'primary'] %>">
+    <% if (locals.icon) { %><i data-lucide="<%= icon %>" class="h-4 w-4"></i><% } %><%= label %>
+  </button>
+</form>

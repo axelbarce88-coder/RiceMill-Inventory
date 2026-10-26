@@ -1,0 +1,18 @@
+<%# params: heading, subtitle (optional), actions (optional array of {label, href, icon, kind}) %>
+<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold tracking-tight"><%= heading %></h1>
+    <% if (locals.subtitle) { %><p class="mt-1 text-sm text-stone-500 dark:text-stone-400"><%= subtitle %></p><% } %>
+  </div>
+  <% if (locals.actions && actions.length) { %>
+    <div class="no-print flex flex-wrap gap-2">
+      <% actions.forEach(function (a) { if (!a) return; %>
+        <% if (a.print) { %>
+          <button type="button" class="btn-secondary" data-print><i data-lucide="printer" class="h-4 w-4"></i><%= a.label %></button>
+        <% } else { %>
+          <a href="<%= a.href %>" class="<%= a.kind === 'secondary' ? 'btn-secondary' : a.kind === 'gold' ? 'btn-gold' : 'btn-primary' %>"><% if (a.icon) { %><i data-lucide="<%= a.icon %>" class="h-4 w-4"></i><% } %><%= a.label %></a>
+        <% } %>
+      <% }) %>
+    </div>
+  <% } %>
+</div>

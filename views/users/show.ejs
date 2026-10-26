@@ -1,0 +1,81 @@
+<% var locked = user.locked_until && new Date(user.locked_until.replace(' ', 'T') + 'Z') > new Date(); %>
+<%- include('../partials/page-header', { heading: user.full_name, subtitle: '@' + user.username, actions: [ can('users.manage') ? { label: 'Edit', href: '/users/' + user.id + '/edit', icon: 'pencil', kind: 'secondary' } : null ] }) %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Account</h2><%- include('../partials/badge', { status: Number(user.is_active) ? (locked ? 'BLOCKED' : 'ACTIVE') : 'INACTIVE' }) %></div>
+      <dl class="dl card-body !grid-cols-1">
+        <div><dt>E-mail</dt><dd><%= user.email || '—' %></dd></div>
+        <div><dt>Roles</dt><dd><%= user.roles.map(function (r) { return r.name; }).join(', ') || '—' %></dd></div>
+        <div><dt>Last sign-in</dt><dd><%= fmt.datetime(user.last_login_at, tz) %><%= user.last_login_ip ? ' from ' + user.last_login_ip : '' %></dd></div>
+        <div><dt>Password changed</dt><dd><%= fmt.datetime(user.password_changed_at, tz) %></dd></div>
+        <% if (locked) { %><div><dt>Locked until</dt><dd><%= fmt.datetime(user.locked_until, tz) %></dd></div><% } %>
+        <div><dt>Created</dt><dd><%= fmt.datetime(user.created_at, tz) %></dd></div>
+      </dl>
+    </div>
+    <% if (can('users.manage') && Number(user.id) !== Number(currentUser.id)) { %>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Administration</h2></div>
+        <div class="card-body space-y-4">
+          <% if (locked) { %><%- include('../partials/action', { action: '/users/' + user.id + '/unlock', label: 'Unlock account', icon: 'unlock', kind: 'secondary' }) %><% } %>
+          <% if (Number(user.is_active)) { %>
+            <%- include('../partials/action', { action: '/users/' + user.id + '/deactivate', label: 'Deactivate', icon: 'user-x', kind: 'danger', reason: 'Reason for deactivation', confirm: 'Deactivate this account? The user is signed out immediately.' }) %>
+          <% } else { %>
+            <%- include('../partials/action', { action: '/users/' + user.id + '/activate', label: 'Activate', icon: 'user-check', kind: 'primary', reason: 'Reason for activation' }) %>
+          <% } %>
+          <form method="post" action="/users/<%= user.id %>/reset-password" class="space-y-2 border-t border-stone-100 pt-4 dark:border-stone-800" data-confirm="Set a temporary password? The user's sessions are signed out and they must change it at next sign-in.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <p class="text-sm font-medium">Reset password</p>
+            <label class="sr-only" for="rp1">Temporary password</label><input id="rp1" type="password" name="password" class="input" placeholder="Temporary password" required autocomplete="new-password">
+            <label class="sr-only" for="rp2">Confirm</label><input id="rp2" type="password" name="password_confirm" class="input" placeholder="Confirm temporary password" required autocomplete="new-password">
+            <button class="btn-secondary"><i data-lucide="key-round" class="h-4 w-4"></i>Set temporary password</button>
+          </form>
+        </div>
+      </div>
+    <% } %>
+  </div>
+  <div class="space-y-6 lg:col-span-2">
+    <% if (can('roles.manage') && !isTargetSuper) { var ov = {}; user.overrides.forEach(function (o) { ov[o.code] = o.effect; }); %>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Individual permission overrides</h2><span class="text-xs text-stone-500">Inherit = use role permissions</span></div>
+        <form method="post" action="/users/<%= user.id %>/permissions">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="table-wrap max-h-96 overflow-y-auto">
+            <table class="table">
+              <thead><tr><th>Permission</th><th>Effective</th><th>Override</th></tr></thead>
+              <tbody>
+                <% permissions.forEach(function (p) { var key = 'perm_' + p.code.replace(/\./g, '_'); %>
+                  <tr>
+                    <td><span class="font-mono text-xs"><%= p.code %></span><div class="text-xs text-stone-500"><%= p.description %></div></td>
+                    <td><%= user.permissions.has(p.code) ? 'Yes' : 'No' %></td>
+                    <td><label class="sr-only" for="<%= key %>">Override for <%= p.code %></label>
+                      <select id="<%= key %>" name="<%= key %>" class="input input-sm w-auto">
+                        <option value="">Inherit</option><option value="ALLOW" <%= ov[p.code] === 'ALLOW' ? 'selected' : '' %>>Allow</option><option value="DENY" <%= ov[p.code] === 'DENY' ? 'selected' : '' %>>Deny</option>
+                      </select></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+          <div class="border-t border-stone-200 p-4 dark:border-stone-800"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save overrides</button></div>
+        </form>
+      </div>
+    <% } %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Sign-in history</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>When</th><th>Result</th><th>IP</th><th>Device</th></tr></thead>
+          <tbody>
+            <% history.forEach(function (h) { %>
+              <tr><td><%= fmt.datetime(h.created_at, tz) %></td>
+                <td><% if (Number(h.success)) { %><span class="badge-green">Success</span><% } else { %><span class="badge-red">Failed · <%= fmt.label(h.failure_reason) %></span><% } %></td>
+                <td class="font-mono text-xs"><%= h.ip_address || '—' %></td><td class="max-w-xs truncate text-xs text-stone-500"><%= h.user_agent || '—' %></td></tr>
+            <% }) %>
+          </tbody>
+        </table>
+        <% if (!history.length) { %><%- include('../partials/empty', { message: 'No sign-in attempts recorded.' }) %><% } %>
+      </div>
+    </div>
+  </div>
+</div>

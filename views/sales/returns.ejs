@@ -1,0 +1,8 @@
+<%- include('../partials/page-header', { heading: 'Sales returns & credit memos', subtitle: 'Returns are processed from the delivered sales order. Each posts a stock movement and a linked credit.' }) %>
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Credit memo</th><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/sales/returns' }) %><th>Order</th><th>Invoice</th><th>Customer</th><th>Reason</th><th class="num">Credit</th><th class="num">Cost returned</th></tr></thead>
+    <tbody><% rows.forEach(function (r) { %><tr><td><a class="link font-mono text-xs" href="/sales/returns/<%= r.id %>"><%= r.return_no %></a></td><td><%= fmt.date(r.return_date) %></td><td class="font-mono text-xs"><a class="link" href="/sales/<%= r.sales_order_id %>"><%= r.so_no %></a></td><td class="font-mono text-xs"><%= r.invoice_no %></td><td><%= r.customer_name %></td><td class="max-w-xs truncate text-xs" title="<%= r.reason %>"><%= r.reason %></td><td class="num"><%= fmt.peso(r.credit_amount) %></td><td class="num"><%= fmt.peso(r.cost_total) %></td></tr><% }) %></tbody>
+  </table><% if (!rows.length) { %><%- include('../partials/empty', { message: 'No returns recorded.', icon: 'undo-2' }) %><% } %></div>
+  <%- include('../partials/pagination', { pg: pg, base: '/sales/returns' }) %>
+</div>

@@ -1,0 +1,36 @@
+<%- include('../partials/page-header', { heading: 'Users', subtitle: 'Accounts, roles and sign-in status.', actions: [
+  can('users.view') ? { label: 'Failed sign-ins', href: '/users/security', icon: 'shield-alert', kind: 'secondary' } : null,
+  can('users.manage') ? { label: 'New user', href: '/users/new', icon: 'user-plus' } : null ] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Name, username or e-mail"></div>
+    <div><label class="label" for="status">Status</label>
+      <select id="status" name="status" class="input" data-autosubmit>
+        <option value="">All</option><option value="active" <%= query.status === 'active' ? 'selected' : '' %>>Active</option><option value="inactive" <%= query.status === 'inactive' ? 'selected' : '' %>>Inactive</option>
+      </select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <%- include('../partials/th', { key: 'name', label: 'Name', pg: pg, base: '/users' }) %>
+        <%- include('../partials/th', { key: 'username', label: 'Username', pg: pg, base: '/users' }) %>
+        <th>Roles</th><th>Status</th>
+        <%- include('../partials/th', { key: 'last_login', label: 'Last sign-in', pg: pg, base: '/users' }) %>
+      </tr></thead>
+      <tbody>
+        <% rows.forEach(function (u) { var locked = u.locked_until && new Date(u.locked_until.replace(' ', 'T') + 'Z') > new Date(); %>
+          <tr>
+            <td><a class="link" href="/users/<%= u.id %>"><%= u.full_name %></a><div class="text-xs text-stone-500"><%= u.email || '' %></div></td>
+            <td class="font-mono text-xs"><%= u.username %></td>
+            <td class="text-xs"><%= u.role_names || '—' %></td>
+            <td><%- include('../partials/badge', { status: Number(u.is_active) ? (locked ? 'BLOCKED' : 'ACTIVE') : 'INACTIVE' }) %><% if (Number(u.must_change_password)) { %> <span class="badge-amber">Must change password</span><% } %></td>
+            <td><%= fmt.datetime(u.last_login_at, tz) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No users match your search.', icon: 'users' }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/users' }) %>
+</div>

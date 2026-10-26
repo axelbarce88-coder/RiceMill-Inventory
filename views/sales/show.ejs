@@ -1,0 +1,109 @@
+<% var s = so.status; var inv = so.invoice; var open = ['CONFIRMED', 'PACKED', 'PARTIALLY_DELIVERED'].indexOf(s) !== -1;
+   var balance = inv ? Number(inv.total_amount) - Number(inv.amount_paid) - Number(inv.amount_credited) : 0; %>
+<%- include('../partials/page-header', { heading: (s === 'QUOTATION' ? 'Quotation ' : 'Sales order ') + so.so_no, subtitle: so.customer_name + ' · ' + fmt.date(so.order_date) + ' · ' + fmt.label(so.sale_type) + ' sale', actions: [
+  { label: s === 'QUOTATION' ? 'Print quotation' : 'Print order', href: '/sales/' + so.id + '/print', icon: 'printer', kind: 'secondary' },
+  inv ? { label: 'Invoice ' + inv.invoice_no, href: '/sales/invoices/' + inv.id, icon: 'file-text', kind: 'secondary' } : null,
+  ['QUOTATION', 'DRAFT'].indexOf(s) !== -1 && can('sales.create') ? { label: 'Edit', href: '/sales/' + so.id + '/edit', icon: 'pencil', kind: 'secondary' } : null,
+  inv && balance > 0 && inv.status !== 'VOID' && can('payments.receive') ? { label: 'Receive payment', href: '/payments/receive?customer_id=' + so.customer_id, icon: 'wallet' } : null ] }) %>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <%- include('../partials/badge', { status: s }) %>
+  <% if (s === 'QUOTATION' && can('sales.create')) { %><%- include('../partials/action', { action: '/sales/' + so.id + '/convert', label: 'Convert to sales order', icon: 'arrow-right' }) %><% } %>
+  <% if (s === 'DRAFT' && can('sales.confirm')) { %><%- include('../partials/action', { action: '/sales/' + so.id + '/confirm', label: 'Confirm order', icon: 'check', confirm: 'Confirm ' + so.so_no + '? Stock is reserved and invoice for ' + fmt.peso(so.grand_total) + ' is issued.' }) %><% } %>
+  <% if (s === 'CONFIRMED' && can('sales.deliver')) { %><%- include('../partials/action', { action: '/sales/' + so.id + '/pack', label: 'Mark packed', icon: 'package-check', kind: 'secondary' }) %><% } %>
+  <% if (['QUOTATION', 'DRAFT', 'CONFIRMED', 'PACKED'].indexOf(s) !== -1 && can('sales.cancel')) { %><%- include('../partials/action', { action: '/sales/' + so.id + '/cancel', label: 'Cancel', kind: 'secondary', reason: 'Cancellation reason', confirm: 'Cancel this order? Reserved stock is released and the invoice voided.' }) %><% } %>
+</div>
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="stat"><div class="stat-label">Order total</div><div class="stat-value"><%= fmt.peso(so.grand_total) %></div><div class="stat-hint">Discounts <%= fmt.peso(so.discount_total) %><%= Number(so.tax_amount) ? ' · tax ' + fmt.peso(so.tax_amount) : '' %></div></div>
+  <div class="stat"><div class="stat-label">Paid</div><div class="stat-value"><%= inv ? fmt.peso(inv.amount_paid) : '—' %></div><div class="stat-hint">Credit memos <%= inv ? fmt.peso(inv.amount_credited) : '—' %></div></div>
+  <div class="stat"><div class="stat-label">Balance due</div><div class="stat-value <%= balance > 0 ? 'text-gold-600' : '' %>"><%= inv ? fmt.peso(balance) : '—' %></div><div class="stat-hint"><%= inv ? 'Due ' + fmt.date(inv.due_date) : 'Invoice issued on confirmation' %></div></div>
+  <div class="stat"><div class="stat-label">Customer credit</div><div class="stat-value"><%= fmt.peso(so.credit_balance) %></div><div class="stat-hint">Available for refunds or future invoices</div></div>
+</div>
+
+<div class="card mb-6">
+  <div class="card-header"><h2 class="card-title">Lines</h2><span class="text-xs text-stone-500">Warehouse <%= so.warehouse_code %></span></div>
+  <% if (open && can('sales.deliver')) { %>
+  <form method="post" action="/sales/<%= so.id %>/deliver" data-confirm="Dispatch the entered quantities? Stock is deducted now.">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+  <% } %>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Price</th><th class="num">Disc.</th><th class="num">Line total</th><th class="num">Delivered</th><th class="num">Returned</th><% if (open && can('sales.deliver')) { %><th class="num">Deliver now</th><% } %></tr></thead>
+    <tbody>
+      <% so.items.forEach(function (i) { %>
+        <tr>
+          <td><%= i.sku %><div class="text-xs text-stone-500"><%= i.product_name %><%= i.uom_code === 'SACK' && i.sack_weight_kg ? ' · ' + fmt.qty(i.sack_weight_kg) + ' kg/sack' : '' %></div></td>
+          <td class="num"><%= fmt.qty(i.quantity) %> <%= i.uom_code %><div class="text-xs text-stone-500"><%= fmt.qty(i.quantity_base) %> <%= i.base_uom_code %></div></td>
+          <td class="num"><%= fmt.peso(i.unit_price) %>/<%= i.uom_code.toLowerCase() %></td><td class="num"><%= Number(i.discount_pct) ? fmt.number(i.discount_pct, 1) + '%' : '—' %></td>
+          <td class="num"><%= fmt.peso(i.line_total) %></td><td class="num"><%= fmt.qty(i.delivered_entered) %></td><td class="num"><%= fmt.qty(i.qty_returned_base) %> <%= i.base_uom_code %></td>
+          <% if (open && can('sales.deliver')) { %><td class="num"><label class="sr-only" for="qty_<%= i.id %>">Deliver quantity for <%= i.sku %></label><input id="qty_<%= i.id %>" name="qty_<%= i.id %>" value="<%= Number(i.remaining_entered) > 0 ? fmt.plain(i.remaining_entered) : '' %>" class="input input-sm ml-auto w-28 text-right" inputmode="decimal" <%= Number(i.remaining_entered) > 0 ? '' : 'disabled' %>><div class="text-xs text-stone-500">of <%= fmt.qty(i.remaining_entered) %> <%= i.uom_code %></div></td><% } %>
+        </tr>
+      <% }) %>
+    </tbody>
+    <tfoot>
+      <tr class="border-t border-stone-200 dark:border-stone-700"><td colspan="4" class="text-right">Subtotal</td><td class="num"><%= fmt.peso(Number(so.subtotal) - Number(so.discount_total)) %></td><td colspan="3"></td></tr>
+      <% if (Number(so.delivery_charge)) { %><tr><td colspan="4" class="text-right">Delivery charge</td><td class="num"><%= fmt.peso(so.delivery_charge) %></td><td colspan="3"></td></tr><% } %>
+      <% if (Number(so.tax_amount)) { %><tr><td colspan="4" class="text-right">Tax (<%= fmt.number(so.tax_rate, 2) %>%)</td><td class="num"><%= fmt.peso(so.tax_amount) %></td><td colspan="3"></td></tr><% } %>
+      <tr><td colspan="4" class="text-right">Total</td><td class="num"><%= fmt.peso(so.grand_total) %></td><td colspan="3"></td></tr>
+    </tfoot>
+  </table></div>
+  <% if (open && can('sales.deliver')) { %>
+    <div class="grid gap-3 border-t border-stone-200 p-4 sm:grid-cols-5 dark:border-stone-800">
+      <div><label class="label" for="delivery_date">Delivery date</label><input id="delivery_date" type="date" name="delivery_date" value="<%= todayDate %>" class="input" required></div>
+      <div><label class="label" for="driver_name">Driver</label><input id="driver_name" name="driver_name" class="input"></div>
+      <div><label class="label" for="vehicle_plate">Vehicle plate</label><input id="vehicle_plate" name="vehicle_plate" class="input"></div>
+      <div class="sm:col-span-2"><label class="label" for="dl_address">Delivery address</label><input id="dl_address" name="delivery_address" value="<%= so.delivery_address || so.customer_address || '' %>" class="input"></div>
+      <div class="sm:col-span-5"><button class="btn-primary"><i data-lucide="truck" class="h-4 w-4"></i>Dispatch delivery</button> <span class="help">Lots are issued first-expiry, first-in. A delivery receipt is generated.</span></div>
+    </div>
+  </form>
+  <% } %>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card"><div class="card-header"><h2 class="card-title">Deliveries</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Delivery receipt</th><th>Date</th><th>Driver / plate</th><th>Status</th><th class="num">Cost of goods</th></tr></thead><tbody>
+        <% so.deliveries.forEach(function (d) { %><tr><td><a class="link font-mono text-xs" href="/sales/deliveries/<%= d.id %>"><%= d.delivery_no %></a></td><td><%= fmt.date(d.delivery_date) %></td><td class="text-xs"><%= d.driver_name || '—' %> · <%= d.vehicle_plate || '—' %></td><td><%- include('../partials/badge', { status: d.status }) %></td><td class="num"><%= fmt.peso(d.total_cost) %></td></tr><% }) %>
+      </tbody></table><% if (!so.deliveries.length) { %><p class="p-4 text-sm text-stone-500">Nothing dispatched yet.</p><% } %></div></div>
+    <div class="card"><div class="card-header"><h2 class="card-title">Payments applied</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Payment</th><th>Date</th><th>Method</th><th>Status</th><th class="num">Applied</th></tr></thead><tbody>
+        <% so.payments.forEach(function (p) { %><tr><td><a class="link font-mono text-xs" href="/payments/<%= p.id %>"><%= p.payment_no %></a></td><td><%= fmt.date(p.payment_date) %></td><td><%= fmt.label(p.method) %><%= p.reference_no ? ' · ' + p.reference_no : '' %></td><td><%- include('../partials/badge', { status: p.status }) %></td><td class="num"><%= fmt.peso(p.allocated) %></td></tr><% }) %>
+      </tbody></table><% if (!so.payments.length) { %><p class="p-4 text-sm text-stone-500">No payments yet.</p><% } %></div></div>
+    <% if (['PARTIALLY_DELIVERED', 'DELIVERED', 'COMPLETED'].indexOf(s) !== -1 && can('sales.return') && so.items.some(function (i) { return Number(i.returnable_entered) > 0; })) { %>
+      <form method="post" action="/sales/<%= so.id %>/return" class="card" data-confirm="Post this return? Stock comes back as a new lot and a credit memo is issued.">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+        <div class="card-header"><h2 class="card-title">Process a return</h2></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th class="num">Returnable</th><th class="num">Return qty</th><th>Condition</th></tr></thead><tbody>
+          <% so.items.forEach(function (i) { if (Number(i.returnable_entered) <= 0) return; %>
+            <tr><td><%= i.sku %></td><td class="num"><%= fmt.qty(i.returnable_entered) %> <%= i.uom_code %></td>
+              <td class="num"><label class="sr-only" for="ret_<%= i.id %>">Return quantity</label><input id="ret_<%= i.id %>" name="ret_<%= i.id %>" class="input input-sm ml-auto w-28 text-right" inputmode="decimal"></td>
+              <td><label class="sr-only" for="cond_<%= i.id %>">Condition</label><select id="cond_<%= i.id %>" name="cond_<%= i.id %>" class="input input-sm w-auto"><option value="RESALABLE">Resalable</option><option value="DAMAGED">Damaged</option></select></td></tr>
+          <% }) %>
+        </tbody></table></div>
+        <div class="grid gap-3 border-t border-stone-200 p-4 sm:grid-cols-4 dark:border-stone-800">
+          <div><label class="label" for="return_date">Return date</label><input id="return_date" type="date" name="return_date" value="<%= todayDate %>" class="input" required></div>
+          <div class="sm:col-span-3"><label class="label" for="ret_reason">Reason</label><input id="ret_reason" name="reason" class="input" required minlength="5" maxlength="255" placeholder="e.g. 3 sacks wet on arrival"></div>
+          <div class="sm:col-span-4"><button class="btn-secondary"><i data-lucide="undo-2" class="h-4 w-4"></i>Post return &amp; credit memo</button></div>
+        </div>
+      </form>
+    <% } %>
+    <% if (so.returns.length) { %>
+      <div class="card"><div class="card-header"><h2 class="card-title">Returns / credit memos</h2></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Credit memo</th><th>Date</th><th>Reason</th><th class="num">Credit</th><th class="num">To invoice</th><th class="num">To customer credit</th></tr></thead><tbody>
+          <% so.returns.forEach(function (r) { %><tr><td><a class="link font-mono text-xs" href="/sales/returns/<%= r.id %>"><%= r.return_no %></a></td><td><%= fmt.date(r.return_date) %></td><td class="whitespace-normal text-xs"><%= r.reason %></td><td class="num"><%= fmt.peso(r.credit_amount) %></td><td class="num"><%= fmt.peso(r.applied_to_invoice) %></td><td class="num"><%= fmt.peso(r.credited_to_customer) %></td></tr><% }) %>
+        </tbody></table></div></div>
+    <% } %>
+  </div>
+  <div class="space-y-6">
+    <div class="card"><div class="card-header"><h2 class="card-title">Details</h2></div>
+      <dl class="dl card-body !grid-cols-1">
+        <div><dt>Customer</dt><dd><a class="link" href="/customers/<%= so.customer_id %>"><%= so.customer_code %> — <%= so.customer_name %></a></dd></div>
+        <div><dt>Required by</dt><dd><%= fmt.date(so.required_date) %></dd></div>
+        <div><dt>Delivery address</dt><dd><%= so.delivery_address || so.customer_address || '—' %></dd></div>
+        <div><dt>Prepared by</dt><dd><%= so.created_by_name %></dd></div>
+        <div><dt>Confirmed by</dt><dd><%= so.confirmed_by_name ? so.confirmed_by_name + ' · ' + fmt.datetime(so.confirmed_at, tz) : '—' %></dd></div>
+        <% if (so.discount_approved_by_name) { %><div><dt>Discount authorized by</dt><dd><%= so.discount_approved_by_name %></dd></div><% } %>
+        <% if (so.cancel_reason) { %><div><dt>Cancellation</dt><dd><%= so.cancel_reason %></dd></div><% } %>
+        <div><dt>Notes</dt><dd><%= so.notes || '—' %></dd></div>
+      </dl></div>
+    <%- include('../partials/attachments', { files: files, uploadAction: '/sales/' + so.id + '/attachments', canUpload: can('sales.create') }) %>
+  </div>
+</div>

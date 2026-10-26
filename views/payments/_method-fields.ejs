@@ -1,0 +1,6 @@
+<%# params: methods, old, allowCredit %>
+<%- include('../partials/field', { name: 'payment_date', label: 'Payment date', type: 'date', value: old.payment_date, required: true }) %>
+<%- include('../partials/field', { name: 'method', label: 'Method', type: 'select', value: old.method, placeholder: false, options: methods.map(function (m) { return [m, fmt.label(m)]; }).concat(locals.allowCredit ? [['CUSTOMER_CREDIT', 'Apply customer credit']] : []) }) %>
+<%- include('../partials/field', { name: 'reference_no', label: 'Reference no.', value: old.reference_no, help: 'Check no., bank or e-wallet transaction ID. Required for non-cash methods. Never enter card numbers or bank passwords.' }) %>
+<%- include('../partials/field', { name: 'amount', label: 'Amount (₱)', type: 'decimal', value: old.amount, required: true }) %>
+<%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes, cls: 'sm:col-span-2' }) %>

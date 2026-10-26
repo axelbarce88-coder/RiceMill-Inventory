@@ -1,0 +1,25 @@
+<% var items = (old.items && old.items.length) ? old.items : [{ uom_code: 'SACK' }]; %>
+<%- include('../partials/page-header', { heading: 'Cash sale', subtitle: 'Counter sale in one step: order, invoice, stock deduction and payment are posted together, or not at all.' }) %>
+<% if (!walkIn) { %><div class="alert-warning mb-4"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Tip: create a customer of type "Walk in" to use as the default for counter sales.</span></div><% } %>
+<form method="post" action="/sales/quick" class="space-y-6" data-confirm="Post this cash sale? Stock is deducted and the payment recorded immediately.">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+  <%- include('../partials/form-errors') %>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-3">
+    <%- include('../partials/field', { name: 'customer_id', label: 'Customer', type: 'select', value: old.customer_id, required: true, options: customerOptions.map(function (c) { return [c.id, c.code + ' — ' + c.name]; }) }) %>
+    <%- include('../partials/field', { name: 'warehouse_id', label: 'Release from', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+    <%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes }) %>
+  </div></div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Items</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add item</button></div>
+    <%- include('_lines', { items: items }) %>
+    <input type="hidden" name="delivery_charge" value="0">
+  </div>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-4">
+    <%- include('../partials/field', { name: 'method', label: 'Payment method', type: 'select', value: old.method, placeholder: false, options: [['CASH', 'Cash'], ['GCASH', 'GCash'], ['MAYA', 'Maya'], ['BANK_TRANSFER', 'Bank transfer'], ['CHECK', 'Check']] }) %>
+    <%- include('../partials/field', { name: 'reference_no', label: 'Reference no.', value: old.reference_no, help: 'Required for non-cash methods.' }) %>
+    <%- include('../partials/field', { name: 'tendered', label: 'Amount tendered (₱)', type: 'decimal', value: old.tendered, help: 'Optional; used to compute change.' }) %>
+    <div class="text-right"><span class="label">Total due</span><span class="block text-2xl font-semibold tabular-nums" data-grand-total>₱0.00</span><span class="text-xs text-stone-500">Tax, if enabled, is added on posting.</span></div>
+  </div></div>
+  <div class="flex gap-2"><button class="btn-gold"><i data-lucide="banknote" class="h-4 w-4"></i>Post cash sale</button><a href="/sales" class="btn-secondary">Cancel</a></div>
+</form>

@@ -1,0 +1,72 @@
+{
+  "name": "ricemill-pro",
+  "version": "1.0.0",
+  "description": "RiceMill Pro - rice mill management system (inventory, palay purchasing, milling, sales, receivables/payables, reports)",
+  "private": true,
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
+  "scripts": {
+    "dev": "nodemon --watch src --watch views --ext js,ejs,json src/server.js",
+    "dev:css": "tailwindcss -c tailwind.config.js -i ./src/styles/input.css -o ./public/css/app.css --watch",
+    "start": "node src/server.js",
+    "build": "node scripts/build-assets.js && tailwindcss -c tailwind.config.js -i ./src/styles/input.css -o ./public/css/app.css --minify",
+    "migrate": "node scripts/migrate.js up",
+    "migrate:status": "node scripts/migrate.js status",
+    "migrate:rollback": "node scripts/migrate.js down",
+    "db:grants": "node scripts/apply-grants.js",
+    "seed": "node scripts/seed.js",
+    "setup:admin": "node scripts/create-admin.js",
+    "db:backup": "node scripts/db-backup.js",
+    "db:restore": "node scripts/db-restore.js",
+    "db:schema-export": "node scripts/schema-export.js",
+    "test": "jest --runInBand",
+    "test:unit": "jest --runInBand tests/unit",
+    "test:integration": "jest --runInBand tests/integration tests/security",
+    "audit:deps": "npm audit --omit=dev"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "compression": "1.8.2",
+    "decimal.js": "10.5.0",
+    "dotenv": "16.4.7",
+    "ejs": "3.1.10",
+    "exceljs": "4.4.0",
+    "express": "5.1.0",
+    "express-mysql-session": "3.0.3",
+    "express-rate-limit": "7.5.0",
+    "express-session": "1.18.1",
+    "helmet": "8.1.0",
+    "multer": "2.5.0",
+    "mysql2": "3.24.6",
+    "nodemailer": "10.2.1",
+    "pdfkit": "0.17.1",
+    "pino": "9.6.0",
+    "pino-http": "10.4.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "chart.js": "4.4.9",
+    "jest": "29.7.0",
+    "lucide": "0.469.0",
+    "nodemon": "3.1.10",
+    "supertest": "7.1.0",
+    "tailwindcss": "3.4.17"
+  },
+  "overrides": {
+    "mysql2": "3.24.6",
+    "uuid": "11.1.1",
+    "on-headers": "1.1.0"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "setupFiles": [
+      "<rootDir>/tests/setup-env.js"
+    ],
+    "testTimeout": 60000,
+    "roots": [
+      "<rootDir>/tests"
+    ]
+  }
+}

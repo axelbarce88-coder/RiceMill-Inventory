@@ -1,0 +1,11 @@
+<%# params: productOptions, selected, priceField ('selling_price' | 'purchase_cost' | null) %>
+<option value="">— Select product —</option>
+<% var groups = {}; productOptions.forEach(function (p) { (groups[p.category_class] = groups[p.category_class] || []).push(p); }); %>
+<% Object.keys(groups).forEach(function (g) { %>
+  <optgroup label="<%= fmt.label(g) %>">
+    <% groups[g].forEach(function (p) { %>
+      <option value="<%= p.id %>" <%= String(selected) === String(p.id) ? 'selected' : '' %> data-units="<%= p.units.join(',') %>" data-sack="<%= p.sack_weight_kg ? Number(p.sack_weight_kg) : '' %>" data-stock="<%= fmt.qty(p.on_hand) %> <%= p.base_uom_code %>"
+        <% if (locals.priceField) { %>data-price="<%= Number(p[priceField]) ? fmt.qty(p[priceField], 4).replace(/,/g, '') : '' %>"<% } %>><%= p.sku %> — <%= p.name %></option>
+    <% }) %>
+  </optgroup>
+<% }) %>

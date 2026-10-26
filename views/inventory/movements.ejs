@@ -1,0 +1,41 @@
+<%- include('../partials/page-header', { heading: 'Inventory movement ledger', subtitle: 'Every stock change, with the document that caused it. Entries are never edited; corrections are new movements.', actions: [can('reports.export') ? { label: 'Export', href: '/reports/inventory-ledger?range=' + r.range + '&from=' + r.from + '&to=' + r.to, icon: 'download', kind: 'secondary' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div><label class="label" for="q">Reference / lot</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="RR-2026-…"></div>
+    <div class="min-w-56"><label class="label" for="product_id">Product</label><select id="product_id" name="product_id" class="input"><%- include('../partials/product-options', { productOptions: productOptions, selected: query.product_id }) %></select></div>
+    <div><label class="label" for="warehouse_id">Warehouse</label><select id="warehouse_id" name="warehouse_id" class="input"><option value="">All</option>
+      <% warehouses.forEach(function (w) { %><option value="<%= w.id %>" <%= String(query.warehouse_id) === String(w.id) ? 'selected' : '' %>><%= w.code %></option><% }) %></select></div>
+    <div><label class="label" for="type">Type</label><select id="type" name="type" class="input"><option value="">All</option>
+      <% ['OPENING','RECEIPT','PRODUCTION_IN','PRODUCTION_OUT','SALE_OUT','RETURN_IN','ADJUSTMENT_IN','ADJUSTMENT_OUT','TRANSFER_IN','TRANSFER_OUT','COUNT_IN','COUNT_OUT'].forEach(function (t) { %><option value="<%= t %>" <%= query.type === t ? 'selected' : '' %>><%= fmt.label(t) %></option><% }) %></select></div>
+    <div><label class="label" for="range">Period</label><select id="range" name="range" class="input" data-range-select>
+      <% [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['custom', 'Custom']].forEach(function (o) { %><option value="<%= o[0] %>" <%= r.range === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %></select></div>
+    <div data-range-custom <% if (r.range !== 'custom') { %>hidden<% } %> class="flex gap-2">
+      <div><label class="label" for="from">From</label><input id="from" type="date" name="from" value="<%= r.from %>" class="input"></div>
+      <div><label class="label" for="to">To</label><input id="to" type="date" name="to" value="<%= r.to %>" class="input"></div></div>
+    <button class="btn-secondary"><i data-lucide="filter" class="h-4 w-4"></i>Filter</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'when', label: 'When', pg: pg, base: '/inventory/movements' }) %><th>Product</th><th>Type</th><th>Reference</th><th>Lot</th><th>Wh</th><th class="num">Quantity</th><th class="num">Unit cost</th><th class="num">Value</th><th class="num">Wh balance</th><th>By</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (m) { %>
+          <tr>
+            <td class="text-xs"><%= fmt.datetime(m.created_at, tz) %></td>
+            <td><a class="link" href="/inventory/products/<%= m.product_id %>"><%= m.sku %></a></td>
+            <td><%= fmt.label(m.movement_type) %></td>
+            <td class="font-mono text-xs" title="<%= m.reason || '' %>"><%= m.reference_no || '' %><% if (m.reason) { %><div class="max-w-[14rem] truncate font-sans text-stone-500"><%= m.reason %></div><% } %></td>
+            <td class="font-mono text-xs"><a class="link" href="/inventory/batches/<%= m.batch_id %>"><%= m.batch_no %></a></td>
+            <td><%= m.warehouse_code %></td>
+            <td class="num <%= Number(m.quantity) < 0 ? 'text-red-700' : 'text-brand-700' %>"><%= Number(m.quantity) > 0 ? '+' : '' %><%= fmt.qty(m.quantity) %> <span class="text-xs text-stone-500"><%= m.uom %></span><% if (m.entered_uom && m.entered_uom !== m.uom) { %><div class="text-xs text-stone-500">(<%= fmt.qty(m.entered_qty) %> <%= m.entered_uom %>)</div><% } %></td>
+            <td class="num"><%= fmt.peso(m.unit_cost) %></td>
+            <td class="num"><%= fmt.peso(m.total_cost) %></td>
+            <td class="num"><%= fmt.qty(m.warehouse_qty_after) %></td>
+            <td class="text-xs"><%= m.user_name || 'system' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No movements in this period.', icon: 'list' }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/inventory/movements' }) %>
+</div>

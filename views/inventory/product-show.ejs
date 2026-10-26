@@ -1,0 +1,52 @@
+<% var p = product; %>
+<%- include('../partials/page-header', { heading: p.name, subtitle: p.sku + ' · ' + p.category_name + (p.variety_name ? ' · ' + p.variety_name : ''), actions: [
+  can('inventory.view') ? { label: 'Ledger', href: '/inventory/movements?product_id=' + p.id + '&range=year', icon: 'list', kind: 'secondary' } : null,
+  can('inventory.adjust') && !p.archived_at ? { label: 'Adjust', href: '/inventory/adjustments/new?product_id=' + p.id, icon: 'sliders-horizontal', kind: 'secondary' } : null,
+  can('products.manage') ? { label: 'Edit', href: '/inventory/products/' + p.id + '/edit', icon: 'pencil' } : null ] }) %>
+<% if (p.archived_at) { %><div class="alert-warning mb-4"><i data-lucide="archive" class="mt-0.5 h-4 w-4 shrink-0"></i><span>This product is archived and cannot be used on new documents.</span></div><% } %>
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="stat"><div class="stat-label">On hand</div><div class="stat-value"><%= fmt.qty(p.on_hand) %> <%= p.base_uom_code %></div><% if (p.sack_weight_kg) { %><div class="stat-hint">≈ <%= fmt.qty(Number(p.on_hand) / Number(p.sack_weight_kg), 1) %> sacks of <%= fmt.qty(p.sack_weight_kg) %> kg</div><% } %></div>
+  <div class="stat"><div class="stat-label">Reserved for sales orders</div><div class="stat-value"><%= fmt.qty(reserved) %></div><div class="stat-hint">Available: <%= fmt.qty(Number(p.on_hand) - Number(reserved)) %></div></div>
+  <div class="stat"><div class="stat-label">Weighted-average cost</div><div class="stat-value"><%= fmt.peso(p.avg_cost) %></div><div class="stat-hint">per <%= p.base_uom_code.toLowerCase() %> · value <%= fmt.peso(Number(p.on_hand) * Number(p.avg_cost)) %></div></div>
+  <div class="stat"><div class="stat-label">Selling price</div><div class="stat-value"><%= fmt.peso(p.selling_price) %></div><div class="stat-hint">per <%= p.base_uom_code.toLowerCase() %><%= p.sack_weight_kg ? ' · ' + fmt.peso(Number(p.selling_price) * Number(p.sack_weight_kg)) + ' per sack' : '' %></div></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Details</h2></div>
+    <dl class="dl card-body !grid-cols-1">
+      <div><dt>Barcode</dt><dd class="font-mono"><%= p.barcode || '—' %></dd></div>
+      <div><dt>Grade</dt><dd><%= p.grade || '—' %></dd></div>
+      <div><dt>Reorder level</dt><dd><%= fmt.qty(p.reorder_level) %> <%= p.base_uom_code %></dd></div>
+      <div><dt>Reference purchase cost</dt><dd><%= fmt.peso(p.purchase_cost) %></dd></div>
+      <div><dt>Flags</dt><dd><%= [Number(p.is_sellable) ? 'Sellable' : null, Number(p.is_purchasable) ? 'Purchasable' : null, Number(p.requires_inspection) ? 'Inspection required' : null].filter(Boolean).join(' · ') || '—' %></dd></div>
+      <div><dt>Shelf life</dt><dd><%= p.shelf_life_days ? p.shelf_life_days + ' days' : '—' %></dd></div>
+      <div><dt>Description</dt><dd><%= p.description || '—' %></dd></div>
+    </dl>
+    <% if (can('products.manage')) { %>
+      <div class="border-t border-stone-200 p-4 dark:border-stone-800">
+        <% if (p.archived_at) { %><%- include('../partials/action', { action: '/inventory/products/' + p.id + '/restore', label: 'Restore', kind: 'secondary', icon: 'archive-restore' }) %>
+        <% } else { %><%- include('../partials/action', { action: '/inventory/products/' + p.id + '/archive', label: 'Archive', kind: 'secondary', icon: 'archive', confirm: 'Archive this product? Stock history is kept.' }) %><% } %>
+      </div>
+    <% } %>
+  </div>
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Stock by warehouse</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Warehouse</th><th class="num">Quantity</th></tr></thead><tbody>
+        <% balances.forEach(function (b) { %><tr><td><%= b.code %> — <%= b.name %></td><td class="num"><%= fmt.qty(b.quantity) %> <%= p.base_uom_code %></td></tr><% }) %>
+      </tbody></table><% if (!balances.length) { %><p class="p-4 text-sm text-stone-500">No stock on hand.</p><% } %></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Lots in stock</h2><span class="text-xs text-stone-500">Issued first-expiry, first-in</span></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Lot</th><th>Warehouse</th><th>Received</th><th>Expiry</th><th>Quality</th><th class="num">Quantity</th></tr></thead><tbody>
+        <% batches.forEach(function (b) { %><tr><td><a class="link font-mono text-xs" href="/inventory/batches/<%= b.id %>"><%= b.batch_no %></a><div class="text-xs text-stone-500"><%= fmt.label(b.source_type) %> <%= b.source_ref || '' %></div></td><td><%= b.warehouse_code %></td><td><%= fmt.date(b.received_date) %></td><td><%= fmt.date(b.expiry_date) %></td><td class="text-xs"><%= b.quality_grade || '' %><%= b.moisture_pct ? ' · MC ' + fmt.pct(b.moisture_pct, 1) : '' %></td><td class="num"><%= fmt.qty(b.quantity) %></td></tr><% }) %>
+      </tbody></table><% if (!batches.length) { %><p class="p-4 text-sm text-stone-500">No lots with stock.</p><% } %></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Recent movements</h2><a class="link text-sm" href="/inventory/movements?product_id=<%= p.id %>&range=year">Full ledger</a></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Type</th><th>Reference</th><th>Lot</th><th>Wh</th><th class="num">Qty</th><th class="num">Wh balance</th></tr></thead><tbody>
+        <% movements.forEach(function (m) { %><tr><td class="text-xs"><%= fmt.datetime(m.created_at, tz) %></td><td><%= fmt.label(m.movement_type) %></td><td class="font-mono text-xs"><%= m.reference_no || '' %></td><td class="font-mono text-xs"><%= m.batch_no %></td><td><%= m.warehouse_code %></td><td class="num <%= Number(m.quantity) < 0 ? 'text-red-700' : 'text-brand-700' %>"><%= Number(m.quantity) > 0 ? '+' : '' %><%= fmt.qty(m.quantity) %></td><td class="num"><%= fmt.qty(m.warehouse_qty_after) %></td></tr><% }) %>
+      </tbody></table><% if (!movements.length) { %><p class="p-4 text-sm text-stone-500">No movements yet.</p><% } %></div>
+    </div>
+  </div>
+</div>

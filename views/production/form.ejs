@@ -1,0 +1,41 @@
+<%- include('../partials/page-header', { heading: b ? 'Edit ' + b.batch_no : 'Schedule production batch', subtitle: 'Select the palay lots to mill. Stock is consumed only when the batch is completed.' }) %>
+<% var inputs = (old.inputs && old.inputs.length) ? old.inputs : [{}];
+   var lotOptions = function (sel) { return palayLots.map(function (l) { return '<option value="' + l.id + '" data-wh="' + l.warehouse_id + '"' + (String(sel) === String(l.id) ? ' selected' : '') + '>' + fmt.esc(l.batch_no) + ' · ' + fmt.esc(l.sku) + ' · ' + fmt.qty(l.quantity) + ' kg' + (l.moisture_pct ? ' · MC ' + fmt.number(l.moisture_pct, 1) + '%' : '') + ' (wh ' + l.warehouse_id + ')</option>'; }).join(''); }; %>
+<form method="post" action="<%= b ? '/production/' + b.id : '/production' %>" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/form-errors') %>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%- include('../partials/field', { name: 'production_date', label: 'Production date', type: 'date', value: old.production_date, required: true }) %>
+    <%- include('../partials/field', { name: 'shift', label: 'Shift', type: 'select', value: old.shift, placeholder: false, options: shifts.map(function (s) { return [s, fmt.label(s)]; }) }) %>
+    <%- include('../partials/field', { name: 'production_line_id', label: 'Machine / line', type: 'select', value: old.production_line_id, placeholder: '— None —', options: lines.map(function (l) { return [l.id, l.code + ' — ' + l.name]; }) }) %>
+    <%- include('../partials/field', { name: 'operator_id', label: 'Operator in charge', type: 'select', value: old.operator_id, placeholder: '— None —', options: operators.map(function (o) { return [o.id, o.full_name]; }) }) %>
+    <%- include('../partials/field', { name: 'variety_id', label: 'Palay variety', type: 'select', value: old.variety_id, placeholder: '— Mixed / not specified —', options: varieties.map(function (v) { return [v.id, v.name]; }) }) %>
+    <%- include('../partials/field', { name: 'input_warehouse_id', label: 'Palay taken from', type: 'select', value: old.input_warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name + ' (#' + w.id + ')']; }) }) %>
+    <%- include('../partials/field', { name: 'output_warehouse_id', label: 'Outputs stored in', type: 'select', value: old.output_warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+    <%- include('../partials/field', { name: 'input_moisture_pct', label: 'Input moisture (%)', type: 'decimal', value: old.input_moisture_pct, help: 'Average MC of palay fed to the mill.' }) %>
+    <%- include('../partials/field', { name: 'notes', label: 'Batch notes', type: 'textarea', value: old.notes, cls: 'sm:col-span-2 lg:col-span-4' }) %>
+  </div></div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Palay inputs</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add lot</button></div>
+    <div class="card-body space-y-2" data-lines data-calc="none" data-next-index="<%= inputs.length %>">
+      <% inputs.forEach(function (it, i) { %>
+        <div class="grid items-end gap-2 sm:grid-cols-12" data-line>
+          <div class="sm:col-span-8"><label class="label" for="in_<%= i %>">Palay lot</label><select id="in_<%= i %>" name="inputs[<%= i %>][inventory_batch_id]" class="input" required><option value="">— Select lot —</option><%- lotOptions(it.inventory_batch_id) %></select>
+            <% if (errors['inputs.' + i + '.inventory_batch_id']) { %><p class="field-error"><%= errors['inputs.' + i + '.inventory_batch_id'] %></p><% } %></div>
+          <div class="sm:col-span-3"><label class="label" for="iq_<%= i %>">Quantity (kg)</label><input id="iq_<%= i %>" name="inputs[<%= i %>][quantity_kg]" value="<%= fmt.plain(it.quantity_kg) %>" class="input text-right" inputmode="decimal" required>
+            <% if (errors['inputs.' + i + '.quantity_kg']) { %><p class="field-error"><%= errors['inputs.' + i + '.quantity_kg'] %></p><% } %></div>
+          <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+        </div>
+      <% }) %>
+    </div>
+    <template data-line-template>
+      <div class="grid items-end gap-2 sm:grid-cols-12" data-line>
+        <div class="sm:col-span-8"><label class="label" for="in___i__">Palay lot</label><select id="in___i__" name="inputs[__i__][inventory_batch_id]" class="input" required><option value="">— Select lot —</option><%- lotOptions('') %></select></div>
+        <div class="sm:col-span-3"><label class="label" for="iq___i__">Quantity (kg)</label><input id="iq___i__" name="inputs[__i__][quantity_kg]" class="input text-right" inputmode="decimal" required></div>
+        <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+      </div>
+    </template>
+    <p class="help px-5 pb-4">Only lots with stock in the selected input warehouse can be used (warehouse number shown in brackets).</p>
+  </div>
+  <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i><%= b ? 'Save changes' : 'Schedule batch' %></button><a href="<%= b ? '/production/' + b.id : '/production' %>" class="btn-secondary">Cancel</a></div>
+</form>

@@ -1,0 +1,42 @@
+<%- include('../partials/page-header', { heading: 'Stock on hand', subtitle: 'Live balances from the inventory ledger, valued at moving weighted-average cost.', actions: [
+  can('inventory.adjust') ? { label: 'Adjust stock', href: '/inventory/adjustments/new', icon: 'sliders-horizontal', kind: 'secondary' } : null,
+  can('inventory.transfer') ? { label: 'Transfer', href: '/inventory/transfers/new', icon: 'arrow-left-right', kind: 'secondary' } : null,
+  can('reports.export') ? { label: 'Export', href: '/reports/inventory-valuation', icon: 'download', kind: 'secondary' } : null ] }) %>
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <div class="stat"><div class="stat-label">Inventory value</div><div class="stat-value"><%= fmt.peso(totalValue) %></div><div class="stat-hint">Weighted-average cost</div></div>
+  <div class="stat"><div class="stat-label">Products listed</div><div class="stat-value"><%= rows.length %></div></div>
+  <div class="stat"><div class="stat-label">At or below reorder level</div><div class="stat-value text-gold-600"><%= rows.filter(function (r) { return Number(r.reorder_level) > 0 && Number(r.on_hand) <= Number(r.reorder_level); }).length %></div><div class="stat-hint"><a class="link" href="/inventory?low=1">Show low stock only</a></div></div>
+</div>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= query.q || '' %>" class="input" placeholder="SKU or product name"></div>
+    <div><label class="label" for="warehouse_id">Warehouse</label><select id="warehouse_id" name="warehouse_id" class="input" data-autosubmit><option value="">All warehouses</option>
+      <% warehouses.forEach(function (w) { %><option value="<%= w.id %>" <%= String(query.warehouse_id) === String(w.id) ? 'selected' : '' %>><%= w.code %> — <%= w.name %></option><% }) %></select></div>
+    <div><label class="label" for="class">Category</label><select id="class" name="class" class="input" data-autosubmit><option value="">All</option>
+      <% ['RAW_MATERIAL', 'FINISHED_GOOD', 'BY_PRODUCT', 'SUPPLY'].forEach(function (c) { %><option value="<%= c %>" <%= query.class === c ? 'selected' : '' %>><%= fmt.label(c) %></option><% }) %></select></div>
+    <div><label class="label" for="stockf">Show</label><select id="stockf" name="stock" class="input" data-autosubmit><option value="">All products</option><option value="nonzero" <%= query.stock === 'nonzero' ? 'selected' : '' %>>With stock</option></select></div>
+    <label class="flex items-center gap-2 pb-2 text-sm"><input type="checkbox" name="low" value="1" class="checkbox" <%= query.low === '1' ? 'checked' : '' %> data-autosubmit>Low stock only</label>
+    <button class="btn-secondary"><i data-lucide="filter" class="h-4 w-4"></i>Apply</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Product</th><th>Category</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Reorder at</th><th class="num">Avg cost</th><th class="num">Value</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { var low = Number(r.reorder_level) > 0 && Number(r.on_hand) <= Number(r.reorder_level); var avail = Number(r.on_hand) - Number(r.reserved); %>
+          <tr>
+            <td><a class="link" href="/inventory/products/<%= r.id %>"><%= r.name %></a><div class="font-mono text-xs text-stone-500"><%= r.sku %><%= r.variety_name ? ' · ' + r.variety_name : '' %></div></td>
+            <td class="text-xs"><%= r.category_name %></td>
+            <td class="num"><%= fmt.qty(r.on_hand) %> <span class="text-xs text-stone-500"><%= r.uom %></span><% if (r.sack_weight_kg && Number(r.on_hand) > 0) { %><div class="text-xs text-stone-500">≈ <%= fmt.qty(Number(r.on_hand) / Number(r.sack_weight_kg), 1) %> sacks</div><% } %></td>
+            <td class="num"><%= fmt.qty(r.reserved) %></td>
+            <td class="num <%= avail < 0 ? 'text-red-700' : '' %>"><%= fmt.qty(avail) %></td>
+            <td class="num"><%= Number(r.reorder_level) ? fmt.qty(r.reorder_level) : '—' %><% if (low) { %> <span class="badge-amber">Low</span><% } %></td>
+            <td class="num"><%= fmt.peso(r.avg_cost) %></td>
+            <td class="num"><%= fmt.peso(r.value) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+      <tfoot><tr class="border-t border-stone-200 dark:border-stone-700"><td colspan="7" class="text-right">Total value</td><td class="num"><%= fmt.peso(totalValue) %></td></tr></tfoot>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No products match these filters.', icon: 'package' }) %><% } %>
+  </div>
+</div>

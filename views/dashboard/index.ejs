@@ -1,0 +1,96 @@
+<% var s = d.sections; var classLabel = { RAW_MATERIAL: 'Raw materials (palay)', FINISHED_GOOD: 'Milled rice', BY_PRODUCT: 'By-products', SUPPLY: 'Supplies' }; %>
+<%- include('../partials/page-header', { heading: 'Dashboard', subtitle: companyName + ' · ' + fmt.date(d.r.from) + ' – ' + fmt.date(d.r.to) + '. All figures are calculated from posted records.' }) %>
+<div class="mb-6"><%- include('../partials/date-filter', { r: d.r, base: '/' }) %></div>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+  <% if (s.purchasing) { %>
+    <a href="/receiving" class="stat block hover:border-brand-300"><div class="stat-label">Palay received</div><div class="stat-value"><%= fmt.weight(d.palay.kg) %></div><div class="stat-hint"><%= d.palay.receipts %> confirmed receipt(s) · <%= fmt.peso(d.palay.amount) %></div></a>
+    <a href="/reports/purchases?range=<%= d.r.range %>&from=<%= d.r.from %>&to=<%= d.r.to %>" class="stat block hover:border-brand-300"><div class="stat-label">Total purchases</div><div class="stat-value"><%= fmt.peso(d.purchases.total) %></div><div class="stat-hint">Receiving <%= fmt.peso(d.purchases.receipts) %> · other bills <%= fmt.peso(d.purchases.bills) %></div></a>
+  <% } %>
+  <% if (s.production) { %>
+    <a href="/production" class="stat block hover:border-brand-300"><div class="stat-label">Rice produced</div><div class="stat-value"><%= fmt.weight(d.production.rice_kg) %></div><div class="stat-hint"><%= d.production.batches %> batch(es) · yield <%= fmt.pct(d.production.yield_pct) %> · recovery <%= fmt.pct(d.production.recovery_pct) %></div></a>
+  <% } %>
+  <% if (s.sales) { %>
+    <a href="/sales/invoices" class="stat block hover:border-brand-300"><div class="stat-label">Sales today</div><div class="stat-value"><%= fmt.peso(d.salesToday.amount) %></div><div class="stat-hint"><%= d.salesToday.n %> invoice(s) · rice <%= fmt.kg(d.salesToday.rice_kg) %> · period <%= fmt.peso(d.salesPeriod.amount) %></div></a>
+  <% } %>
+  <% if (s.finance) { %>
+    <a href="/finance/receivables" class="stat block hover:border-brand-300"><div class="stat-label">Accounts receivable</div><div class="stat-value"><%= fmt.peso(d.ar.amount) %></div><div class="stat-hint <%= Number(d.ar.overdue) > 0 ? 'text-red-700' : '' %>"><%= d.ar.count %> open invoice(s) · overdue <%= fmt.peso(d.ar.overdue) %></div></a>
+    <a href="/finance/payables" class="stat block hover:border-brand-300"><div class="stat-label">Accounts payable</div><div class="stat-value"><%= fmt.peso(d.ap.amount) %></div><div class="stat-hint <%= Number(d.ap.overdue) > 0 ? 'text-red-700' : '' %>"><%= d.ap.count %> open bill(s) · overdue <%= fmt.peso(d.ap.overdue) %></div></a>
+    <a href="/expenses?range=<%= d.r.range %>&from=<%= d.r.from %>&to=<%= d.r.to %>" class="stat block hover:border-brand-300"><div class="stat-label">Operating expenses</div><div class="stat-value"><%= fmt.peso(d.expenses.total) %></div><div class="stat-hint">Production-related <%= fmt.peso(d.expenses.production) %> · other <%= fmt.peso(d.expenses.operating) %></div></a>
+  <% } %>
+  <% if (s.inventory) { %>
+    <a href="/inventory" class="stat block hover:border-brand-300"><div class="stat-label">Inventory valuation</div><div class="stat-value"><%= fmt.peso(d.inventoryValue) %></div><div class="stat-hint">At weighted-average cost, all warehouses</div></a>
+  <% } %>
+</div>
+
+<% if (s.finance) { var p = d.profit; %>
+<div class="card mb-6">
+  <div class="card-header flex flex-wrap items-center justify-between gap-2"><h2 class="card-title">Estimated profit for the period</h2><% if (can('reports.financial')) { %><a class="link text-sm" href="/reports/profitability?range=<%= d.r.range %>&from=<%= d.r.from %>&to=<%= d.r.to %>">Profitability report</a><% } %></div>
+  <div class="grid gap-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div><div class="stat-label">Net revenue</div><div class="stat-value"><%= fmt.peso(p.net_revenue) %></div><div class="stat-hint">Delivered goods + delivery charges − returns, excl. tax</div></div>
+    <div><div class="stat-label">Cost of goods sold</div><div class="stat-value"><%= fmt.peso(p.cogs) %></div><div class="stat-hint">Weighted-average cost of goods delivered, net of returns</div></div>
+    <div><div class="stat-label">Gross profit</div><div class="stat-value <%= Number(p.gross_profit) < 0 ? 'text-red-700' : 'text-brand-700' %>"><%= fmt.peso(p.gross_profit) %></div><div class="stat-hint">Margin <%= fmt.pct(p.gross_margin_pct) %></div></div>
+    <div><div class="stat-label">Net profit (estimate)</div><div class="stat-value <%= Number(p.net_profit) < 0 ? 'text-red-700' : 'text-brand-700' %>"><%= fmt.peso(p.net_profit) %></div><div class="stat-hint">Gross profit − expenses + absorbed conversion cost (<%= fmt.peso(p.absorbed_conversion) %>)</div></div>
+  </div>
+  <p class="border-t border-stone-200 px-4 py-3 text-xs text-stone-500 dark:border-stone-800">Assumptions: revenue is recognised on delivery; inventory uses moving weighted-average cost; milling batches are charged a standard conversion cost per kg, replaced here by the actual expenses. This is a management estimate, not a set of financial statements. See docs/BUSINESS_RULES.md.</p>
+</div>
+<% } %>
+
+<div class="mb-6 grid gap-6 lg:grid-cols-3" data-dashboard-charts data-url="/api/dashboard/charts?range=<%= d.r.range %>&from=<%= d.r.from %>&to=<%= d.r.to %>">
+  <% if (s.sales || s.purchasing) { %>
+  <div class="card lg:col-span-2"><div class="card-header"><h2 class="card-title">Sales vs purchases (₱)</h2></div><div class="relative h-72 p-4"><canvas id="chart-sales" aria-label="Sales and purchases chart" role="img"></canvas><div class="chart-loading absolute inset-0 flex items-center justify-center gap-2 text-sm text-stone-500"><span class="spinner"></span>Loading…</div></div></div>
+  <% } %>
+  <% if (s.inventory) { %>
+  <div class="card"><div class="card-header"><h2 class="card-title">Inventory value by class</h2></div><div class="relative h-72 p-4"><canvas id="chart-inventory" aria-label="Inventory mix chart" role="img"></canvas><div class="chart-loading absolute inset-0 flex items-center justify-center gap-2 text-sm text-stone-500"><span class="spinner"></span>Loading…</div></div></div>
+  <% } %>
+  <% if (s.production) { %>
+  <div class="card lg:col-span-3"><div class="card-header"><h2 class="card-title">Milling activity (kg)</h2></div><div class="relative h-64 p-4"><canvas id="chart-production" aria-label="Production chart" role="img"></canvas><div class="chart-loading absolute inset-0 flex items-center justify-center gap-2 text-sm text-stone-500"><span class="spinner"></span>Loading…</div></div></div>
+  <% } %>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <% if (s.inventory) { %>
+  <div class="card">
+    <div class="card-header flex items-center justify-between"><h2 class="card-title">Low-stock alerts</h2><a class="link text-sm" href="/inventory?low=1">View all</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th class="num">On hand</th><th class="num">Reorder level</th></tr></thead><tbody>
+      <% d.lowStock.forEach(function (p) { %><tr><td><a class="link" href="/inventory/products/<%= p.id %>"><%= p.sku %></a> <%= p.name %></td><td class="num text-red-700"><%= fmt.qty(p.on_hand) %> <%= p.uom %></td><td class="num"><%= fmt.qty(p.reorder_level) %> <%= p.uom %></td></tr><% }) %>
+    </tbody></table><% if (!d.lowStock.length) { %><%- include('../partials/empty', { message: 'All products are above their reorder level.', icon: 'check-circle-2' }) %><% } %></div>
+  </div>
+  <div class="card">
+    <div class="card-header flex items-center justify-between"><h2 class="card-title">Current inventory by product</h2><a class="link text-sm" href="/inventory">Stock on hand</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Class</th><th class="num">On hand</th><th class="num">Value</th></tr></thead><tbody>
+      <% d.topStock.forEach(function (p) { %><tr><td><a class="link" href="/inventory/products/<%= p.id %>"><%= p.sku %></a> <%= p.name %></td><td class="text-xs"><%= classLabel[p.category_class] %></td><td class="num"><%= fmt.qty(p.on_hand) %> <%= p.uom %></td><td class="num"><%= fmt.peso(p.value) %></td></tr><% }) %>
+    </tbody></table><% if (!d.topStock.length) { %><%- include('../partials/empty', { message: 'No stock on hand yet.', icon: 'package' }) %><% } %></div>
+  </div>
+  <% } %>
+  <% if (s.purchasing) { %>
+  <div class="card">
+    <div class="card-header flex items-center justify-between"><h2 class="card-title">Pending purchases (<%= d.pendingPurchaseCount %>)</h2><a class="link text-sm" href="/purchasing?status=OPEN">View all</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>PO</th><th>Supplier</th><th>Expected</th><th class="num">Estimated</th><th>Status</th></tr></thead><tbody>
+      <% d.pendingPurchases.forEach(function (p) { %><tr><td><a class="link font-mono text-xs" href="/purchasing/<%= p.id %>"><%= p.po_no %></a></td><td><%= p.supplier_name %></td><td><%= fmt.date(p.expected_date) %></td><td class="num"><%= fmt.peso(p.estimated_total) %></td><td><%- include('../partials/badge', { status: p.status }) %></td></tr><% }) %>
+    </tbody></table><% if (!d.pendingPurchases.length) { %><%- include('../partials/empty', { message: 'No open purchase orders.', icon: 'shopping-cart' }) %><% } %></div>
+  </div>
+  <% } %>
+  <% if (s.sales) { %>
+  <div class="card">
+    <div class="card-header flex items-center justify-between"><h2 class="card-title">Pending deliveries (<%= d.pendingDeliveryCount %>)</h2><a class="link text-sm" href="/sales?status=PENDING_DELIVERY">View all</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Order</th><th>Customer</th><th>Required</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>
+      <% d.pendingDeliveries.forEach(function (o) { %><tr><td><a class="link font-mono text-xs" href="/sales/<%= o.id %>"><%= o.so_no %></a></td><td><%= o.customer_name %></td><td><%= fmt.date(o.required_date) %></td><td class="num"><%= fmt.peso(o.grand_total) %></td><td><%- include('../partials/badge', { status: o.status }) %></td></tr><% }) %>
+    </tbody></table><% if (!d.pendingDeliveries.length) { %><%- include('../partials/empty', { message: 'No orders waiting for delivery.', icon: 'truck' }) %><% } %></div>
+  </div>
+  <% } %>
+  <% if (s.production) { %>
+  <div class="card">
+    <div class="card-header flex items-center justify-between"><h2 class="card-title">Production activity</h2><a class="link text-sm" href="/production">All batches</a></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Batch</th><th>Date / shift</th><th>Variety</th><th class="num">Palay input</th><th class="num">Yield</th><th>Status</th></tr></thead><tbody>
+      <% d.activeBatches.forEach(function (b) { %><tr><td><a class="link font-mono text-xs" href="/production/<%= b.id %>"><%= b.batch_no %></a></td><td><%= fmt.date(b.production_date) %> · <%= fmt.label(b.shift) %></td><td><%= b.variety_name || '—' %></td><td class="num"><%= fmt.kg(b.total_input_kg) %></td><td class="num"><%= fmt.pct(b.yield_pct) %></td><td><%- include('../partials/badge', { status: b.status }) %><% if (Number(b.review_required)) { %> <span class="badge-red">Review</span><% } %></td></tr><% }) %>
+    </tbody></table><% if (!d.activeBatches.length) { %><%- include('../partials/empty', { message: 'No production activity in this period.', icon: 'factory' }) %><% } %></div>
+  </div>
+  <% } %>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Recent transactions</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Document</th><th>Party</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>
+      <% d.recent.forEach(function (t) { %><tr><td class="text-xs"><%= t.kind %></td><td><a class="link font-mono text-xs" href="<%= t.href %>"><%= t.doc_no %></a><div class="text-xs text-stone-500"><%= fmt.datetime(t.at, tz) %></div></td><td><%= t.party || '—' %></td><td class="num"><%= fmt.peso(t.amount) %></td><td><%- include('../partials/badge', { status: t.status }) %></td></tr><% }) %>
+    </tbody></table><% if (!d.recent.length) { %><%- include('../partials/empty', { message: 'No transactions recorded yet.', icon: 'inbox' }) %><% } %></div>
+  </div>
+</div>

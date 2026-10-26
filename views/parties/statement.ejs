@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', { heading: (kind === 'supplier' ? 'Supplier' : 'Customer') + ' statement', subtitle: record.code + ' · ' + record.name + ' · ' + fmt.date(r.from) + ' to ' + fmt.date(r.to), actions: [{ label: 'Print', print: true }] }) %>
+<div class="mb-4"><%- include('../partials/date-filter', { r: r, base: base + '/' + record.id + '/statement' }) %></div>
+<div class="card">
+  <div class="print-only p-5">
+    <div class="text-lg font-semibold"><%= companyName %></div>
+    <div class="text-sm">Statement of account — <%= record.name %> (<%= record.code %>)</div>
+    <div class="text-sm">Period: <%= fmt.date(r.from) %> – <%= fmt.date(r.to) %></div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Date</th><th>Document</th><th>Description</th><th class="num"><%= kind === 'supplier' ? 'Billed' : 'Charges' %></th><th class="num"><%= kind === 'supplier' ? 'Paid' : 'Credits' %></th><th class="num">Balance</th></tr></thead>
+      <tbody>
+        <tr><td><%= fmt.date(r.from) %></td><td></td><td class="font-medium">Opening balance</td><td></td><td></td><td class="num font-medium"><%= fmt.peso(st.opening) %></td></tr>
+        <% st.lines.forEach(function (l) { %>
+          <tr><td><%= fmt.date(l.d) %></td><td class="font-mono text-xs"><%= l.doc %></td><td class="whitespace-normal"><%= l.description %></td>
+            <td class="num"><%= Number(l.charge) ? fmt.peso(l.charge) : '' %></td><td class="num"><%= Number(kind === 'supplier' ? l.payment : l.credit) ? fmt.peso(kind === 'supplier' ? l.payment : l.credit) : '' %></td><td class="num"><%= fmt.peso(l.balance) %></td></tr>
+        <% }) %>
+      </tbody>
+      <tfoot><tr class="border-t border-stone-200 dark:border-stone-700"><td colspan="5" class="text-right">Closing balance <%= kind === 'supplier' ? '(we owe)' : '(customer owes; negative = customer credit)' %></td><td class="num"><%= fmt.peso(st.closing) %></td></tr></tfoot>
+    </table>
+    <% if (!st.lines.length) { %><p class="px-4 pb-4 text-sm text-stone-500">No transactions in this period.</p><% } %>
+  </div>
+</div>

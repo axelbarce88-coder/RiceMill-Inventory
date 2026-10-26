@@ -1,0 +1,20 @@
+<%- include('../partials/page-header', { heading: 'Supplier bill ' + b.bill_no, subtitle: b.supplier_name, actions: [
+  Number(b.amount) > Number(b.amount_paid) && b.status !== 'VOID' && can('payments.disburse') ? { label: 'Pay supplier', href: '/payments/disburse?supplier_id=' + b.supplier_id, icon: 'arrow-up-right' } : null ] }) %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card"><div class="card-header"><h2 class="card-title">Bill</h2><%- include('../partials/badge', { status: b.status }) %></div>
+    <dl class="dl card-body !grid-cols-1">
+      <div><dt>Supplier</dt><dd><a class="link" href="/suppliers/<%= b.supplier_id %>"><%= b.supplier_code %> — <%= b.supplier_name %></a></dd></div>
+      <div><dt>Source</dt><dd><% if (b.goods_receipt_id) { %><a class="link" href="/receiving/<%= b.goods_receipt_id %>">Receiving <%= b.receipt_no %></a><% } else { %>Manual bill<% } %></dd></div>
+      <div><dt>Supplier invoice ref.</dt><dd><%= b.supplier_invoice_ref || '—' %></dd></div>
+      <div><dt>Bill date / due</dt><dd><%= fmt.date(b.bill_date) %> · due <%= fmt.date(b.due_date) %></dd></div>
+      <div><dt>Amount</dt><dd><%= fmt.peso(b.amount) %></dd></div>
+      <div><dt>Paid</dt><dd><%= fmt.peso(b.amount_paid) %></dd></div>
+      <div><dt>Balance</dt><dd class="text-lg font-semibold"><%= fmt.peso(Number(b.amount) - Number(b.amount_paid)) %></dd></div>
+      <div><dt>Description</dt><dd><%= b.notes || '—' %></dd></div>
+      <div><dt>Recorded by</dt><dd><%= b.created_by_name %></dd></div>
+    </dl></div>
+  <div class="card lg:col-span-2"><div class="card-header"><h2 class="card-title">Payments</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Voucher</th><th>Date</th><th>Method</th><th>Status</th><th class="num">Applied</th></tr></thead><tbody>
+      <% b.payments.forEach(function (p) { %><tr><td><a class="link font-mono text-xs" href="/payments/<%= p.id %>"><%= p.payment_no %></a></td><td><%= fmt.date(p.payment_date) %></td><td><%= fmt.label(p.method) %><%= p.reference_no ? ' · ' + p.reference_no : '' %></td><td><%- include('../partials/badge', { status: p.status }) %></td><td class="num"><%= fmt.peso(p.allocated) %></td></tr><% }) %>
+    </tbody></table><% if (!b.payments.length) { %><p class="p-4 text-sm text-stone-500">No payments yet.</p><% } %></div></div>
+</div>

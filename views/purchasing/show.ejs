@@ -1,0 +1,46 @@
+<%- include('../partials/page-header', { heading: 'Purchase order ' + po.po_no, subtitle: po.supplier_name + ' · ' + fmt.date(po.order_date), actions: [
+  { label: 'Print', href: '/purchasing/' + po.id + '/print', icon: 'printer', kind: 'secondary' },
+  can('purchasing.create') && ['DRAFT', 'REJECTED'].indexOf(po.status) !== -1 ? { label: 'Edit', href: '/purchasing/' + po.id + '/edit', icon: 'pencil', kind: 'secondary' } : null,
+  can('receiving.create') && ['APPROVED', 'PARTIALLY_RECEIVED'].indexOf(po.status) !== -1 ? { label: 'Receive delivery', href: '/receiving/new?po_id=' + po.id, icon: 'truck' } : null ] }) %>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <%- include('../partials/badge', { status: po.status }) %>
+  <div class="no-print flex flex-wrap gap-2">
+    <% if (po.status === 'DRAFT' && can('purchasing.create')) { %><%- include('../partials/action', { action: '/purchasing/' + po.id + '/submit', label: 'Submit for approval', icon: 'send' }) %><% } %>
+    <% if (po.status === 'PENDING_APPROVAL' && can('purchasing.approve')) { %>
+      <%- include('../partials/action', { action: '/purchasing/' + po.id + '/approve', label: 'Approve', icon: 'check', confirm: 'Approve purchase order ' + po.po_no + ' for ' + fmt.peso(po.estimated_total) + '?' }) %>
+      <%- include('../partials/action', { action: '/purchasing/' + po.id + '/reject', label: 'Reject', icon: 'x', kind: 'danger', reason: 'Reason for rejection' }) %>
+    <% } %>
+    <% if (['APPROVED', 'PARTIALLY_RECEIVED', 'RECEIVED'].indexOf(po.status) !== -1 && can('purchasing.close')) { %><%- include('../partials/action', { action: '/purchasing/' + po.id + '/close', label: 'Close PO', icon: 'lock', kind: 'secondary', confirm: 'Close this PO? No further deliveries can be received against it.' }) %><% } %>
+    <% if (['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].indexOf(po.status) !== -1 && can('purchasing.close') && !po.receipts.some(function (r) { return r.status !== 'CANCELLED'; })) { %><%- include('../partials/action', { action: '/purchasing/' + po.id + '/cancel', label: 'Cancel', kind: 'secondary', reason: 'Cancellation reason', confirm: 'Cancel this purchase order?' }) %><% } %>
+  </div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Lines</h2></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Product</th><th class="num">Ordered</th><th class="num">Received (accepted)</th><th class="num">Price / kg</th><th class="num">Estimated</th></tr></thead>
+        <tbody><% po.items.forEach(function (i) { %><tr><td><%= i.sku %> — <%= i.product_name %><% if (i.variety_name) { %><div class="text-xs text-stone-500"><%= i.variety_name %></div><% } %></td><td class="num"><%= fmt.weight(i.quantity_kg) %></td><td class="num"><%= fmt.qty(i.received_kg) %> kg</td><td class="num"><%= fmt.peso(i.price_per_kg) %></td><td class="num"><%= fmt.peso(i.line_total) %></td></tr><% }) %></tbody>
+        <tfoot><tr class="border-t border-stone-200 dark:border-stone-700"><td colspan="4" class="text-right">Estimated total</td><td class="num"><%= fmt.peso(po.estimated_total) %></td></tr></tfoot>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Receipts against this PO</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Receipt</th><th>Date</th><th>Status</th><th class="num">Accepted</th><th class="num">Amount</th></tr></thead><tbody>
+        <% po.receipts.forEach(function (g) { %><tr><td><a class="link font-mono text-xs" href="/receiving/<%= g.id %>"><%= g.receipt_no %></a></td><td><%= fmt.date(g.receipt_date) %></td><td><%- include('../partials/badge', { status: g.status }) %></td><td class="num"><%= fmt.kg(g.total_accepted_kg) %></td><td class="num"><%= fmt.peso(g.total_amount) %></td></tr><% }) %>
+      </tbody></table><% if (!po.receipts.length) { %><p class="p-4 text-sm text-stone-500">No deliveries received yet.</p><% } %></div>
+    </div>
+  </div>
+  <div class="space-y-6">
+    <div class="card"><div class="card-header"><h2 class="card-title">Details</h2></div>
+      <dl class="dl card-body !grid-cols-1">
+        <div><dt>Supplier</dt><dd><a class="link" href="/suppliers/<%= po.supplier_id %>"><%= po.supplier_code %> — <%= po.supplier_name %></a></dd></div>
+        <div><dt>Deliver to</dt><dd><%= po.warehouse_code %> — <%= po.warehouse_name %></dd></div>
+        <div><dt>Expected delivery</dt><dd><%= fmt.date(po.expected_date) %></dd></div>
+        <div><dt>Prepared by</dt><dd><%= po.created_by_name %> · <%= fmt.datetime(po.created_at, tz) %></dd></div>
+        <div><dt>Approval</dt><dd><%= po.approved_by_name ? po.approved_by_name + ' · ' + fmt.datetime(po.approved_at, tz) : (po.approved_at ? 'Automatic · ' + fmt.datetime(po.approved_at, tz) : '—') %><% if (po.approval_notes) { %><div class="text-xs text-stone-500"><%= po.approval_notes %></div><% } %></dd></div>
+        <div><dt>Notes</dt><dd><%= po.notes || '—' %></dd></div>
+      </dl></div>
+    <%- include('../partials/attachments', { files: files, uploadAction: '/purchasing/' + po.id + '/attachments', canUpload: can('purchasing.create') }) %>
+  </div>
+</div>

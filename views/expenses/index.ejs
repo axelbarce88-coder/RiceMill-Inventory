@@ -1,0 +1,26 @@
+<%- include('../partials/page-header', { heading: 'Expenses', subtitle: 'Operating expense vouchers: Draft → Pending approval → Approved → Paid. Vouchers at or above the approval threshold need a second person to approve.', actions: [
+  can('reports.export') ? { label: 'Expense report', href: '/reports/expenses?range=' + r.range + '&from=' + r.from + '&to=' + r.to, icon: 'bar-chart-3', kind: 'secondary' } : null,
+  can('expenses.create') ? { label: 'New voucher', href: '/expenses/new', icon: 'plus' } : null ] }) %>
+<div class="mb-4 flex flex-wrap items-end justify-between gap-4">
+  <%- include('../partials/date-filter', { r: r, base: '/expenses', extra: { status: query.status, category_id: query.category_id, q: query.q } }) %>
+  <div class="stat min-w-56"><div class="stat-label">Approved + paid, <%= fmt.date(r.from) %> – <%= fmt.date(r.to) %></div><div class="stat-value"><%= fmt.peso(total) %></div></div>
+</div>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <input type="hidden" name="range" value="<%= r.range %>"><input type="hidden" name="from" value="<%= r.from %>"><input type="hidden" name="to" value="<%= r.to %>">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Voucher no., payee or description"></div>
+    <div><label class="label" for="category_id">Category</label><select id="category_id" name="category_id" class="input" data-autosubmit><option value="">All</option>
+      <% categories.forEach(function (c) { %><option value="<%= c.id %>" <%= String(query.category_id) === String(c.id) ? 'selected' : '' %>><%= c.name %></option><% }) %></select></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option>
+      <% ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PAID', 'REJECTED', 'CANCELLED'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><%- include('../partials/th', { key: 'no', label: 'Voucher', pg: pg, base: '/expenses' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/expenses' }) %><th>Category</th><th>Payee / description</th><th>Prepared by</th><%- include('../partials/th', { key: 'amount', label: 'Amount', pg: pg, base: '/expenses', cls: 'num' }) %><th>Status</th></tr></thead>
+    <tbody><% rows.forEach(function (e) { %><tr>
+      <td><a class="link font-mono text-xs" href="/expenses/<%= e.id %>"><%= e.voucher_no %></a></td><td><%= fmt.date(e.expense_date) %></td><td><%= e.category_name %></td>
+      <td><div class="font-medium"><%= e.payee %></div><div class="max-w-md truncate text-xs text-stone-500"><%= e.description %></div></td><td class="text-xs"><%= e.prepared_by_name %></td>
+      <td class="num"><%= fmt.peso(e.amount) %></td><td><%- include('../partials/badge', { status: e.status }) %></td></tr><% }) %></tbody>
+  </table><% if (!rows.length) { %><%- include('../partials/empty', { message: 'No expense vouchers in this period.', icon: 'receipt', action: can('expenses.create') ? { label: 'New voucher', href: '/expenses/new' } : null }) %><% } %></div>
+  <%- include('../partials/pagination', { pg: pg, base: '/expenses' }) %>
+</div>

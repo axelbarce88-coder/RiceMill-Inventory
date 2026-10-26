@@ -1,0 +1,17 @@
+<%- include('../partials/page-header', { heading: 'Payments', subtitle: 'Customer receipts, supplier payments, refunds and expense disbursements. Posted payments are voided, never deleted.', actions: [
+  can('payments.disburse') ? { label: 'Pay supplier', href: '/payments/disburse', icon: 'arrow-up-right', kind: 'secondary' } : null,
+  can('payments.receive') ? { label: 'Receive payment', href: '/payments/receive', icon: 'arrow-down-left' } : null ] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Payment no., reference, customer or supplier"></div>
+    <div><label class="label" for="direction">Direction</label><select id="direction" name="direction" class="input" data-autosubmit><option value="">All</option><option value="IN" <%= query.direction === 'IN' ? 'selected' : '' %>>Money in</option><option value="OUT" <%= query.direction === 'OUT' ? 'selected' : '' %>>Money out</option></select></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option><option value="POSTED" <%= query.status === 'POSTED' ? 'selected' : '' %>>Posted</option><option value="VOIDED" <%= query.status === 'VOIDED' ? 'selected' : '' %>>Voided</option></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><%- include('../partials/th', { key: 'no', label: 'Payment', pg: pg, base: '/payments' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/payments' }) %><th>Type</th><th>Party</th><th>Method / reference</th><%- include('../partials/th', { key: 'amount', label: 'Amount', pg: pg, base: '/payments', cls: 'num' }) %><th>Status</th></tr></thead>
+    <tbody><% rows.forEach(function (p) { %><tr><td><a class="link font-mono text-xs" href="/payments/<%= p.id %>"><%= p.payment_no %></a></td><td><%= fmt.date(p.payment_date) %></td><td><%= fmt.label(p.payment_type) %></td><td><%= p.customer_name || p.supplier_name || p.expense_payee || '—' %></td><td class="text-xs"><%= fmt.label(p.method) %><%= p.reference_no ? ' · ' + p.reference_no : '' %></td>
+      <td class="num <%= p.direction === 'IN' ? 'text-brand-700' : 'text-red-700' %>"><%= p.direction === 'IN' ? '+' : '−' %><%= fmt.peso(p.amount) %></td><td><%- include('../partials/badge', { status: p.status }) %></td></tr><% }) %></tbody>
+  </table><% if (!rows.length) { %><%- include('../partials/empty', { message: 'No payments found.', icon: 'wallet' }) %><% } %></div>
+  <%- include('../partials/pagination', { pg: pg, base: '/payments' }) %>
+</div>

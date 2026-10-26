@@ -1,0 +1,30 @@
+<%- include('../partials/page-header', { heading: 'Production batches', subtitle: 'Milling runs: Scheduled → In progress → Quality inspection → Completed → Closed.', actions: [can('production.manage') ? { label: 'Schedule batch', href: '/production/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Batch no. or variety"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option>
+      <% ['SCHEDULED', 'IN_PROGRESS', 'QUALITY_INSPECTION', 'COMPLETED', 'CLOSED', 'CANCELLED'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <div><label class="label" for="operator_id">Operator</label><select id="operator_id" name="operator_id" class="input" data-autosubmit><option value="">All</option>
+      <% operators.forEach(function (o) { %><option value="<%= o.id %>" <%= String(query.operator_id) === String(o.id) ? 'selected' : '' %>><%= o.full_name %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'no', label: 'Batch', pg: pg, base: '/production' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/production' }) %><th>Shift / line</th><th>Variety</th><th>Operator</th>
+        <%- include('../partials/th', { key: 'input', label: 'Palay input', pg: pg, base: '/production', cls: 'num' }) %><th class="num">Rice out</th><%- include('../partials/th', { key: 'yield', label: 'Yield', pg: pg, base: '/production', cls: 'num' }) %><th class="num">Unexplained</th><th>Status</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (b) { %>
+          <tr>
+            <td><a class="link font-mono text-xs" href="/production/<%= b.id %>"><%= b.batch_no %></a></td><td><%= fmt.date(b.production_date) %></td><td class="text-xs"><%= fmt.label(b.shift) %><%= b.line_code ? ' · ' + b.line_code : '' %></td>
+            <td><%= b.variety_name || '—' %></td><td class="text-xs"><%= b.operator_name || '—' %></td><td class="num"><%= fmt.qty(b.total_input_kg) %> kg</td><td class="num"><%= Number(b.total_main_output_kg) ? fmt.qty(b.total_main_output_kg) + ' kg' : '—' %></td>
+            <td class="num"><%= b.yield_pct !== null ? fmt.pct(b.yield_pct, 1) : '—' %></td>
+            <td class="num <%= Number(b.review_required) ? 'text-red-700 font-medium' : '' %>"><%= b.yield_pct !== null ? fmt.pct(b.unexplained_loss_pct, 1) : '—' %></td>
+            <td><%- include('../partials/badge', { status: b.status }) %><% if (Number(b.review_required) && !b.reviewed_by && ['QUALITY_INSPECTION', 'IN_PROGRESS'].indexOf(b.status) !== -1) { %> <span class="badge-red">Review</span><% } %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No production batches yet.', icon: 'factory', action: can('production.manage') ? { label: 'Schedule batch', href: '/production/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/production' }) %>
+</div>

@@ -1,0 +1,40 @@
+<%- include('../partials/page-header', { heading: 'Products', subtitle: 'Palay, milled rice, by-products and mill supplies.', actions: [can('products.manage') ? { label: 'New product', href: '/inventory/products/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="SKU, name or barcode"></div>
+    <div><label class="label" for="class">Class</label><select id="class" name="class" class="input" data-autosubmit><option value="">All</option>
+      <% ['RAW_MATERIAL', 'FINISHED_GOOD', 'BY_PRODUCT', 'SUPPLY'].forEach(function (c) { %><option value="<%= c %>" <%= query.class === c ? 'selected' : '' %>><%= fmt.label(c) %></option><% }) %></select></div>
+    <div><label class="label" for="variety_id">Variety</label><select id="variety_id" name="variety_id" class="input" data-autosubmit><option value="">All</option>
+      <% varieties.forEach(function (v) { %><option value="<%= v.id %>" <%= String(query.variety_id) === String(v.id) ? 'selected' : '' %>><%= v.name %></option><% }) %></select></div>
+    <div><label class="label" for="archived">Show</label><select id="archived" name="archived" class="input" data-autosubmit><option value="">Active</option><option value="1" <%= query.archived === '1' ? 'selected' : '' %>>Archived</option></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <%- include('../partials/th', { key: 'sku', label: 'SKU', pg: pg, base: '/inventory/products' }) %>
+        <%- include('../partials/th', { key: 'name', label: 'Name', pg: pg, base: '/inventory/products' }) %>
+        <th>Category</th><th>Variety / grade</th><th>Unit</th>
+        <%- include('../partials/th', { key: 'on_hand', label: 'On hand', pg: pg, base: '/inventory/products', cls: 'num' }) %>
+        <th class="num">Avg cost</th>
+        <%- include('../partials/th', { key: 'price', label: 'Selling price', pg: pg, base: '/inventory/products', cls: 'num' }) %>
+      </tr></thead>
+      <tbody>
+        <% rows.forEach(function (p) { %>
+          <tr>
+            <td class="font-mono text-xs"><%= p.sku %></td>
+            <td><a class="link" href="/inventory/products/<%= p.id %>"><%= p.name %></a></td>
+            <td class="text-xs"><%= p.category_name %></td>
+            <td class="text-xs"><%= p.variety_name || '—' %><%= p.grade ? ' · ' + p.grade : '' %></td>
+            <td class="text-xs"><%= p.base_uom_code %><%= p.sack_weight_kg ? ' · ' + fmt.qty(p.sack_weight_kg) + ' kg/sack' : '' %></td>
+            <td class="num"><%= fmt.qty(p.on_hand) %></td>
+            <td class="num"><%= fmt.peso(p.avg_cost) %></td>
+            <td class="num"><%= Number(p.is_sellable) ? fmt.peso(p.selling_price) + '/' + p.base_uom_code.toLowerCase() : '—' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No products found.', icon: 'package', action: can('products.manage') ? { label: 'New product', href: '/inventory/products/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/inventory/products' }) %>
+</div>

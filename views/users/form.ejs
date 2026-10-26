@@ -1,0 +1,35 @@
+<%- include('../partials/page-header', { heading: user ? 'Edit user' : 'New user', subtitle: user ? user.username : 'The user will be asked to change the temporary password at first sign-in.' }) %>
+<div class="card max-w-3xl">
+  <div class="card-body">
+    <%- include('../partials/form-errors') %>
+    <form method="post" action="<%= user ? '/users/' + user.id : '/users' %>" class="space-y-5">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="grid gap-4 sm:grid-cols-2">
+        <% if (!user) { %>
+          <%- include('../partials/field', { name: 'username', label: 'Username', value: old.username, required: true, help: 'Lowercase letters, digits, dot, dash, underscore.', attrs: { autocomplete: 'off', maxlength: 50 } }) %>
+        <% } %>
+        <%- include('../partials/field', { name: 'full_name', label: 'Full name', value: old.full_name, required: true, attrs: { maxlength: 120 } }) %>
+        <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', value: old.email, help: 'Optional. Used for password recovery when e-mail is configured.' }) %>
+      </div>
+      <% if (!user) { %>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <%- include('../partials/field', { name: 'password', label: 'Temporary password', type: 'password', required: true, help: 'At least 10 characters with letters and numbers.', attrs: { autocomplete: 'new-password' } }) %>
+          <%- include('../partials/field', { name: 'password_confirm', label: 'Confirm password', type: 'password', required: true, attrs: { autocomplete: 'new-password' } }) %>
+        </div>
+      <% } %>
+      <fieldset>
+        <legend class="label">Roles <span class="text-red-700">*</span></legend>
+        <div class="grid gap-2 sm:grid-cols-2">
+          <% roles.forEach(function (r) { var checked = (old.role_ids || []).map(String).indexOf(String(r.id)) !== -1; %>
+            <label class="flex items-start gap-2 rounded-lg border border-stone-200 p-3 text-sm dark:border-stone-700">
+              <input type="checkbox" class="checkbox mt-0.5" name="role_ids" value="<%= r.id %>" <%= checked ? 'checked' : '' %>>
+              <span><span class="font-medium"><%= r.name %></span><span class="block text-xs text-stone-500"><%= r.description %></span></span>
+            </label>
+          <% }) %>
+        </div>
+        <% if (errors.role_ids) { %><p class="field-error"><%= errors.role_ids %></p><% } %>
+      </fieldset>
+      <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save</button><a href="<%= user ? '/users/' + user.id : '/users' %>" class="btn-secondary">Cancel</a></div>
+    </form>
+  </div>
+</div>

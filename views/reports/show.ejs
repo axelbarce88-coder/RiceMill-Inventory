@@ -1,0 +1,84 @@
+<%
+  var has = function (n) { return report.filters.indexOf(n) !== -1; };
+  var sel = function (name, label, items, val, text) { return { name: name, label: label, items: items, val: val, text: text }; };
+  var selects = [];
+  if (has('product')) selects.push(sel('product_id', 'Product', options.products, f.product_id, function (o) { return o.sku + ' — ' + o.name; }));
+  if (has('variety')) selects.push(sel('variety_id', 'Variety', options.varieties, f.variety_id, function (o) { return o.name; }));
+  if (has('supplier')) selects.push(sel('supplier_id', 'Supplier', options.suppliers, f.supplier_id, function (o) { return o.code + ' — ' + o.name; }));
+  if (has('customer')) selects.push(sel('customer_id', 'Customer', options.customers, f.customer_id, function (o) { return o.code + ' — ' + o.name; }));
+  if (has('warehouse')) selects.push(sel('warehouse_id', 'Warehouse', options.warehouses, f.warehouse_id, function (o) { return o.code + ' — ' + o.name; }));
+  if (has('category')) selects.push(sel('category_id', 'Category', options.categories, f.category_id, function (o) { return o.name; }));
+  if (has('user')) selects.push(sel('user_id', report.userLabel || 'Employee', options.users, f.user_id, function (o) { return o.full_name; }));
+  var numeric = { money: 1, qty: 1, pct: 1, int: 1 };
+%>
+<%- include('../partials/page-header', { heading: report.title, subtitle: report.description, actions: [{ label: 'Print', print: true }] }) %>
+<div class="print-only mb-4"><div class="text-lg font-semibold"><%= companyName %></div><div class="text-sm"><%= report.title %> · <%= period %></div></div>
+
+<div class="card no-print mb-4">
+  <form method="get" action="/reports/<%= report.key %>" class="flex flex-wrap items-end gap-3 p-4">
+    <% if (has('range')) { %>
+      <div><label class="label" for="range">Period</label>
+        <select id="range" name="range" class="input w-auto" data-range-select>
+          <% [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['custom', 'Custom range']].forEach(function (o) { %><option value="<%= o[0] %>" <%= f.range === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %>
+        </select></div>
+      <div data-range-custom <% if (f.range !== 'custom') { %>hidden<% } %> class="flex flex-wrap items-end gap-2">
+        <div><label class="label" for="from">From</label><input id="from" type="date" name="from" value="<%= f.from %>" class="input"></div>
+        <div><label class="label" for="to">To</label><input id="to" type="date" name="to" value="<%= f.to %>" class="input"></div>
+      </div>
+    <% } %>
+    <% if (has('as_of')) { %><div><label class="label" for="as_of"><%= report.key === 'daily-inventory' ? 'Business date' : 'As of' %></label><input id="as_of" type="date" name="as_of" value="<%= f.as_of %>" class="input"></div><% } %>
+    <% selects.forEach(function (s) { %>
+      <div class="min-w-40"><label class="label" for="<%= s.name %>"><%= s.label %></label>
+        <select id="<%= s.name %>" name="<%= s.name %>" class="input"><option value="">All</option>
+          <% s.items.forEach(function (o) { %><option value="<%= o.id %>" <%= String(s.val) === String(o.id) ? 'selected' : '' %>><%= s.text(o) %></option><% }) %>
+        </select></div>
+    <% }) %>
+    <% if (has('status')) { %>
+      <div><label class="label" for="status">Status</label><select id="status" name="status" class="input"><option value="">Default</option>
+        <% report.statuses.forEach(function (s) { %><option value="<%= s %>" <%= f.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <% } %>
+    <% if (has('movement_type')) { %>
+      <div><label class="label" for="movement_type">Movement type</label><select id="movement_type" name="movement_type" class="input"><option value="">All</option>
+        <% options.movementTypes.forEach(function (s) { %><option value="<%= s %>" <%= f.movement_type === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <% } %>
+    <button class="btn-primary"><i data-lucide="filter" class="h-4 w-4"></i>Run report</button>
+    <% if (can('reports.export')) { %>
+      <div class="ml-auto flex flex-wrap gap-2">
+        <% [['csv', 'CSV', 'file-text'], ['xlsx', 'Excel', 'file-spreadsheet'], ['pdf', 'PDF', 'file-down']].forEach(function (x) { %>
+          <a class="btn-secondary" href="/reports/<%= report.key %>?<%= exportQuery ? exportQuery + '&' : '' %>format=<%= x[0] %>"><i data-lucide="<%= x[2] %>" class="h-4 w-4"></i><%= x[1] %></a>
+        <% }) %>
+      </div>
+    <% } %>
+  </form>
+</div>
+
+<% f.warnings.forEach(function (w) { %><div class="alert-warning mb-4"><i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0"></i><span><%= w %></span></div><% }) %>
+<% if (truncated) { %><div class="alert-warning mb-4"><i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Showing the first <%= limit.toLocaleString('en-PH') %> rows. Narrow the filters<% if (can('reports.export')) { %> or export the report<% } %> to see everything.</span></div><% } %>
+
+<p class="mb-3 text-sm text-stone-500"><%= period %> · <%= result.rows.length.toLocaleString('en-PH') %> row(s)</p>
+
+<% if (result.summary && result.summary.length) { %>
+  <div class="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <% result.summary.forEach(function (s) { %><div class="stat"><div class="stat-label"><%= s[0] %></div><div class="stat-value"><%= display(s[2], s[1], tz) %></div></div><% }) %>
+  </div>
+<% } %>
+
+<div class="card">
+  <div class="table-wrap"><table class="table">
+    <thead><tr><% result.columns.forEach(function (c) { %><th class="<%= numeric[c.type] ? 'num' : '' %>"><%= c.label %></th><% }) %></tr></thead>
+    <tbody>
+      <% result.rows.forEach(function (r) { %><tr class="<%= r.strong ? 'font-semibold' : '' %>">
+        <% result.columns.forEach(function (c) { var text = display(c.type, r[c.key], tz); %>
+          <td class="<%= numeric[c.type] ? 'num' : '' %> <%= c.type === 'text' && c.key === 'description' ? 'max-w-xs truncate' : '' %>"><% if (c.link && text) { %><a class="link" href="<%= c.link(r) %>"><%= text %></a><% } else { %><%= text %><% } %></td>
+        <% }) %>
+      </tr><% }) %>
+    </tbody>
+    <% if (result.totals && result.rows.length) { %>
+      <tfoot><tr class="border-t border-stone-300 font-semibold dark:border-stone-700"><% result.columns.forEach(function (c, i) { %><td class="<%= numeric[c.type] ? 'num' : '' %>"><%= i === 0 ? 'Total' : (result.totals[c.key] !== undefined ? display(c.type, result.totals[c.key], tz) : '') %></td><% }) %></tr></tfoot>
+    <% } %>
+  </table>
+  <% if (!result.rows.length) { %><%- include('../partials/empty', { message: 'No records match these filters.', icon: 'file-search' }) %><% } %></div>
+</div>
+<% if (result.notes && result.notes.length) { %>
+  <div class="mt-4 space-y-1 text-xs text-stone-500"><% result.notes.forEach(function (n) { %><p><%= n %></p><% }) %></div>
+<% } %>

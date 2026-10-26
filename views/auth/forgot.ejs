@@ -1,0 +1,14 @@
+<h2 class="text-2xl font-semibold tracking-tight">Forgot password</h2>
+<% if (!emailRecovery) { %>
+  <div class="alert-info mt-5"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i><span>E-mail recovery is not configured for this installation. Please ask an administrator to reset your password.</span></div>
+<% } else if (sent) { %>
+  <div class="alert-success mt-5" role="status"><i data-lucide="mail" class="mt-0.5 h-4 w-4 shrink-0"></i><span>If an active account with that username or e-mail exists, a reset link has been sent. The link expires in 30 minutes.</span></div>
+<% } else { %>
+  <p class="mt-1 text-sm text-stone-500">Enter your username or registered e-mail address.</p>
+  <form method="post" action="/forgot-password" class="mt-6 space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><label class="label" for="identifier">Username or e-mail</label><input id="identifier" name="identifier" class="input" required maxlength="150" autocomplete="username"></div>
+    <button class="btn-primary w-full">Send reset link</button>
+  </form>
+<% } %>
+<p class="mt-6 text-center text-sm"><a href="/login" class="link">Back to sign in</a></p>

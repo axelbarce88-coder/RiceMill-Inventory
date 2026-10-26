@@ -1,0 +1,13 @@
+<%- include('../partials/page-header', { heading: 'Deliveries', subtitle: 'Delivery receipts. Stock is deducted at dispatch.' }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="DR no., order, customer or plate"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option><option value="DISPATCHED" <%= query.status === 'DISPATCHED' ? 'selected' : '' %>>Dispatched (in transit)</option><option value="DELIVERED" <%= query.status === 'DELIVERED' ? 'selected' : '' %>>Delivered</option></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><%- include('../partials/th', { key: 'no', label: 'DR', pg: pg, base: '/sales/deliveries' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/sales/deliveries' }) %><th>Order</th><th>Customer</th><th>Driver / plate</th><th>Received by</th><th>Status</th></tr></thead>
+    <tbody><% rows.forEach(function (d) { %><tr><td><a class="link font-mono text-xs" href="/sales/deliveries/<%= d.id %>"><%= d.delivery_no %></a></td><td><%= fmt.date(d.delivery_date) %></td><td class="font-mono text-xs"><a class="link" href="/sales/<%= d.sales_order_id %>"><%= d.so_no %></a></td><td><%= d.customer_name %></td><td class="text-xs"><%= d.driver_name || '—' %> · <%= d.vehicle_plate || '—' %></td><td class="text-xs"><%= d.received_by_name || '—' %></td><td><%- include('../partials/badge', { status: d.status }) %></td></tr><% }) %></tbody>
+  </table><% if (!rows.length) { %><%- include('../partials/empty', { message: 'No deliveries found.', icon: 'truck' }) %><% } %></div>
+  <%- include('../partials/pagination', { pg: pg, base: '/sales/deliveries' }) %>
+</div>

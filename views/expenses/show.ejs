@@ -1,0 +1,52 @@
+<%- include('../partials/page-header', { heading: 'Expense voucher ' + e.voucher_no, subtitle: e.category_name + ' · ' + fmt.date(e.expense_date), actions: [
+  { label: 'Print', print: true },
+  can('expenses.create') && ['DRAFT', 'REJECTED'].indexOf(e.status) !== -1 ? { label: 'Edit', href: '/expenses/' + e.id + '/edit', icon: 'pencil', kind: 'secondary' } : null ] }) %>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <%- include('../partials/badge', { status: e.status }) %>
+  <div class="no-print flex flex-wrap gap-2">
+    <% if (e.status === 'DRAFT' && can('expenses.create')) { %><%- include('../partials/action', { action: '/expenses/' + e.id + '/submit', label: 'Submit for approval', icon: 'send' }) %><% } %>
+    <% if (e.status === 'PENDING_APPROVAL' && can('expenses.approve')) { %>
+      <%- include('../partials/action', { action: '/expenses/' + e.id + '/approve', label: 'Approve', icon: 'check', confirm: 'Approve ' + e.voucher_no + ' for ' + fmt.peso(e.amount) + '?' }) %>
+      <%- include('../partials/action', { action: '/expenses/' + e.id + '/reject', label: 'Reject', icon: 'x', kind: 'danger', reason: 'Reason for rejection' }) %>
+    <% } %>
+    <% if (['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'REJECTED'].indexOf(e.status) !== -1 && can('expenses.create')) { %><%- include('../partials/action', { action: '/expenses/' + e.id + '/cancel', label: 'Cancel voucher', kind: 'secondary', reason: 'Cancellation reason', confirm: 'Cancel voucher ' + e.voucher_no + '?' }) %><% } %>
+  </div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card">
+      <div class="print-only border-b border-stone-200 p-5"><div class="text-lg font-semibold"><%= companyName %></div><div class="text-sm">Expense voucher <%= e.voucher_no %></div></div>
+      <dl class="dl card-body">
+        <div><dt>Amount</dt><dd class="text-xl font-semibold"><%= fmt.peso(e.amount) %></dd></div>
+        <div><dt>Payee</dt><dd><%= e.payee %></dd></div>
+        <div class="sm:col-span-2"><dt>Description</dt><dd><%= e.description %></dd></div>
+        <div><dt>Category</dt><dd><%= e.category_name %></dd></div>
+        <div><dt>Payment method</dt><dd><%= fmt.label(e.payment_method) %></dd></div>
+        <div><dt>Reference</dt><dd class="font-mono"><%= e.reference_no || '—' %></dd></div>
+        <div><dt>Prepared by</dt><dd><%= e.prepared_by_name %> · <%= fmt.datetime(e.created_at, tz) %></dd></div>
+        <div><dt>Approved by</dt><dd><%= e.approved_by_name ? e.approved_by_name + ' · ' + fmt.datetime(e.approved_at, tz) : (e.approved_at ? 'Automatic (below threshold) · ' + fmt.datetime(e.approved_at, tz) : '—') %></dd></div>
+        <div><dt>Paid</dt><dd><% if (e.payment_id) { %><a class="link" href="/payments/<%= e.payment_id %>"><%= e.payment_no %></a> · <%= e.paid_by_name %> · <%= fmt.datetime(e.paid_at, tz) %><% } else { %>—<% } %></dd></div>
+      </dl>
+      <div class="print-only grid grid-cols-3 gap-6 p-5 pt-12 text-center text-xs"><div class="border-t border-stone-400 pt-1">Prepared by</div><div class="border-t border-stone-400 pt-1">Approved by</div><div class="border-t border-stone-400 pt-1">Received by</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Approval history</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Decision</th><th>By</th><th>Comments</th></tr></thead><tbody>
+        <% e.approvals.forEach(function (a) { %><tr><td><%= fmt.datetime(a.decided_at, tz) %></td><td><%- include('../partials/badge', { status: a.decision }) %></td><td><%= a.full_name %></td><td class="text-sm"><%= a.comments || '—' %></td></tr><% }) %>
+      </tbody></table><% if (!e.approvals.length) { %><p class="p-4 text-sm text-stone-500">Not yet submitted.</p><% } %></div>
+    </div>
+  </div>
+  <div class="space-y-6">
+    <% if (e.status === 'APPROVED' && can('expenses.pay')) { %>
+      <div class="card no-print"><div class="card-header"><h2 class="card-title">Record payment</h2></div><div class="card-body">
+        <form method="post" action="/expenses/<%= e.id %>/pay" class="space-y-3" data-confirm="Record payment of <%= fmt.peso(e.amount) %> to <%= e.payee %>?">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+          <%- include('../partials/field', { name: 'paid_date', label: 'Payment date', type: 'date', value: todayDate, required: true }) %>
+          <%- include('../partials/field', { name: 'reference_no', label: 'Reference no.', value: e.reference_no, help: 'Check number, transfer or e-wallet transaction reference.' }) %>
+          <button class="btn-primary"><i data-lucide="banknote" class="h-4 w-4"></i>Mark as paid</button>
+        </form>
+      </div></div>
+    <% } %>
+    <%- include('../partials/attachments', { files: files, uploadAction: '/expenses/' + e.id + '/attachments', canUpload: can('expenses.create') && ['CANCELLED'].indexOf(e.status) === -1 }) %>
+  </div>
+</div>

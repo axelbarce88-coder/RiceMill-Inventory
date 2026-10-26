@@ -1,0 +1,21 @@
+<%- include('../partials/page-header', { heading: 'Refund customer credit', subtitle: 'Pays out part or all of a customer credit balance (for example after a return on a paid invoice).' }) %>
+<form method="get" action="/payments/refund" class="card mb-6 flex flex-wrap items-end gap-2 p-4">
+  <div class="min-w-64 flex-1"><label class="label" for="pick_customer">Customer</label>
+    <select id="pick_customer" name="customer_id" class="input" data-autosubmit><option value="">— Select customer —</option>
+      <% customerOptions.forEach(function (c) { %><option value="<%= c.id %>" <%= customer && Number(customer.id) === Number(c.id) ? 'selected' : '' %>><%= c.code %> — <%= c.name %></option><% }) %></select></div>
+  <button class="btn-secondary">Select</button>
+</form>
+<% if (customer) { %>
+  <form method="post" action="/payments/refund" class="card" data-confirm="Record this refund?">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="_idem" value="<%= old._idem || newIdemKey() %>">
+    <input type="hidden" name="customer_id" value="<%= customer.id %>">
+    <div class="card-header"><h2 class="card-title"><%= customer.name %></h2><span class="text-sm">Credit balance: <strong><%= fmt.peso(customer.credit_balance) %></strong></span></div>
+    <div class="card-body">
+      <%- include('../partials/form-errors') %>
+      <% if (Number(customer.credit_balance) <= 0) { %><p class="text-sm text-stone-500">This customer has no credit balance to refund.</p>
+      <% } else { %><div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><%- include('_method-fields', { allowCredit: false }) %></div>
+        <div class="mt-4"><button class="btn-primary"><i data-lucide="banknote" class="h-4 w-4"></i>Record refund</button></div><% } %>
+    </div>
+  </form>
+<% } %>

@@ -1,0 +1,26 @@
+<%- include('../partials/page-header', { heading: (p.direction === 'IN' ? 'Payment received ' : 'Payment voucher ') + p.payment_no, subtitle: fmt.label(p.payment_type) + ' · ' + fmt.date(p.payment_date), actions: [{ label: 'Print', print: true }] }) %>
+<% if (p.status === 'VOIDED') { %><div class="alert-error mb-4"><i data-lucide="ban" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Voided by <%= p.voided_by_name %> on <%= fmt.datetime(p.voided_at, tz) %>: <%= p.void_reason %></span></div><% } %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="print-only border-b border-stone-200 p-5"><div class="text-lg font-semibold"><%= companyName %></div><div class="text-sm"><%= p.direction === 'IN' ? 'Acknowledgement receipt' : 'Payment voucher' %> <%= p.payment_no %></div></div>
+    <dl class="dl card-body">
+      <div><dt>Amount</dt><dd class="text-xl font-semibold"><%= fmt.peso(p.amount) %></dd></div>
+      <div><dt>Status</dt><dd><%- include('../partials/badge', { status: p.status }) %></dd></div>
+      <div><dt><%= p.direction === 'IN' ? 'Received from' : 'Paid to' %></dt><dd><% if (p.customer_id) { %><a class="link" href="/customers/<%= p.customer_id %>"><%= p.customer_name %></a><% } else if (p.supplier_id) { %><a class="link" href="/suppliers/<%= p.supplier_id %>"><%= p.supplier_name %></a><% } else if (p.expense_id) { %><a class="link" href="/expenses/<%= p.expense_id %>">Expense <%= p.voucher_no %></a><% } %></dd></div>
+      <div><dt>Method</dt><dd><%= fmt.label(p.method) %></dd></div>
+      <div><dt>Reference</dt><dd class="font-mono"><%= p.reference_no || '—' %></dd></div>
+      <div><dt>Allocated</dt><dd><%= fmt.peso(p.allocated_amount) %><% if (p.payment_type === 'CUSTOMER_RECEIPT' && Number(p.amount) > Number(p.allocated_amount)) { %> · <%= fmt.peso(Number(p.amount) - Number(p.allocated_amount)) %> to customer credit<% } %></dd></div>
+      <div><dt>Recorded by</dt><dd><%= p.created_by_name %> · <%= fmt.datetime(p.created_at, tz) %></dd></div>
+      <div class="sm:col-span-2"><dt>Notes</dt><dd><%= p.notes || '—' %></dd></div>
+    </dl>
+    <div class="table-wrap border-t border-stone-200 dark:border-stone-800"><table class="table"><thead><tr><th>Applied to</th><th class="num">Amount</th></tr></thead><tbody>
+      <% p.allocations.forEach(function (a) { %><tr><td><% if (a.invoice_id) { %><a class="link font-mono text-xs" href="/sales/invoices/<%= a.invoice_id %>">Invoice <%= a.invoice_no %></a><% } else { %><a class="link font-mono text-xs" href="/finance/payables/<%= a.supplier_bill_id %>">Bill <%= a.bill_no %></a><% } %></td><td class="num"><%= fmt.peso(a.amount) %></td></tr><% }) %>
+    </tbody></table><% if (!p.allocations.length) { %><p class="p-4 text-sm text-stone-500">No document allocations.</p><% } %></div>
+  </div>
+  <% if (p.status === 'POSTED' && can('payments.void')) { %>
+    <div class="card no-print"><div class="card-header"><h2 class="card-title">Void payment</h2></div><div class="card-body space-y-3">
+      <p class="text-sm text-stone-600 dark:text-stone-300">Voiding reverses invoice/bill allocations and credit balances. The record is kept for audit.</p>
+      <%- include('../partials/action', { action: '/payments/' + p.id + '/void', label: 'Void', kind: 'danger', reason: 'Reason for voiding', confirm: 'Void payment ' + p.payment_no + '?' }) %>
+    </div></div>
+  <% } %>
+</div>

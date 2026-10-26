@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', { heading: 'Receive customer payment', subtitle: 'Allocate to specific invoices, or leave allocations blank to apply oldest-due first. Any excess becomes customer credit.' }) %>
+<form method="get" action="/payments/receive" class="card mb-6 flex flex-wrap items-end gap-2 p-4">
+  <div class="min-w-64 flex-1"><label class="label" for="pick_customer">Customer</label>
+    <select id="pick_customer" name="customer_id" class="input" data-autosubmit><option value="">— Select customer —</option>
+      <% customerOptions.forEach(function (c) { %><option value="<%= c.id %>" <%= customer && Number(customer.id) === Number(c.id) ? 'selected' : '' %>><%= c.code %> — <%= c.name %></option><% }) %></select></div>
+  <button class="btn-secondary">Load open invoices</button>
+</form>
+<% if (customer) { %>
+  <form method="post" action="/payments/receive" class="space-y-6">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="_idem" value="<%= old._idem || newIdemKey() %>">
+    <input type="hidden" name="customer_id" value="<%= customer.id %>">
+    <%- include('../partials/form-errors') %>
+    <div class="card"><div class="card-header"><h2 class="card-title"><%= customer.name %></h2><span class="text-sm text-stone-500">Available credit: <%= fmt.peso(customer.credit_balance) %></span></div>
+      <div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><%- include('_method-fields', { allowCredit: Number(customer.credit_balance) > 0 }) %></div></div>
+    <div class="card"><div class="card-header"><h2 class="card-title">Open invoices</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th class="num">Total</th><th class="num">Balance</th><th class="num">Allocate (₱)</th></tr></thead><tbody>
+        <% invoices.forEach(function (i) { var key = 'alloc_' + i.id; %><tr><td class="font-mono text-xs"><a class="link" href="/sales/invoices/<%= i.id %>"><%= i.invoice_no %></a></td><td><%= fmt.date(i.invoice_date) %></td><td><%= fmt.date(i.due_date) %></td><td class="num"><%= fmt.peso(i.total_amount) %></td><td class="num"><%= fmt.peso(i.balance) %></td>
+          <td class="num"><label class="sr-only" for="<%= key %>">Allocation for <%= i.invoice_no %></label><input id="<%= key %>" name="<%= key %>" value="<%= old[key] || '' %>" class="input input-sm ml-auto w-32 text-right <%= errors[key] ? 'input-error' : '' %>" inputmode="decimal"></td></tr><% }) %>
+      </tbody></table><% if (!invoices.length) { %><p class="p-4 text-sm text-stone-500">No open invoices. The full amount will be added to the customer's credit balance.</p><% } %></div></div>
+    <div class="flex gap-2"><button class="btn-primary"><i data-lucide="check" class="h-4 w-4"></i>Record payment</button><a href="/payments" class="btn-secondary">Cancel</a></div>
+  </form>
+<% } %>

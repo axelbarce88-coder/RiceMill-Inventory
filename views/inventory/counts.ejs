@@ -1,0 +1,31 @@
+<%- include('../partials/page-header', { heading: 'Physical stock counts', subtitle: 'Generate a count sheet, enter counted quantities, then post variances as ledger movements.' }) %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Count</th><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/inventory/counts' }) %><th>Warehouse</th><th>Progress</th><th>Status</th></tr></thead>
+        <tbody>
+          <% rows.forEach(function (c) { %><tr><td><a class="link font-mono text-xs" href="/inventory/counts/<%= c.id %>"><%= c.count_no %></a></td><td><%= fmt.date(c.count_date) %></td><td><%= c.warehouse_code %></td><td><%= c.counted %> / <%= c.line_count %> lines</td><td><%- include('../partials/badge', { status: c.status }) %></td></tr><% }) %>
+        </tbody>
+      </table>
+      <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No stock counts yet.', icon: 'clipboard-list' }) %><% } %>
+    </div>
+    <%- include('../partials/pagination', { pg: pg, base: '/inventory/counts' }) %>
+  </div>
+  <% if (can('inventory.count')) { %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Start a count</h2></div>
+      <div class="card-body">
+        <%- include('../partials/form-errors') %>
+        <form method="post" action="/inventory/counts" class="space-y-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <%- include('../partials/field', { name: 'warehouse_id', label: 'Warehouse', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+          <%- include('../partials/field', { name: 'category_class', label: 'Limit to category', type: 'select', value: old.category_class, placeholder: 'All categories', options: ['RAW_MATERIAL', 'FINISHED_GOOD', 'BY_PRODUCT', 'SUPPLY'].map(function (c) { return [c, fmt.label(c)]; }) }) %>
+          <%- include('../partials/field', { name: 'count_date', label: 'Count date', type: 'date', value: old.count_date, required: true }) %>
+          <%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes }) %>
+          <button class="btn-primary"><i data-lucide="clipboard-list" class="h-4 w-4"></i>Generate count sheet</button>
+        </form>
+      </div>
+    </div>
+  <% } %>
+</div>

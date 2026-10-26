@@ -1,0 +1,15 @@
+<%- include('../partials/page-header', { heading: 'Stock transfers', subtitle: 'Movements between warehouses. Lot identity and average cost are preserved.', actions: [can('inventory.transfer') ? { label: 'New transfer', href: '/inventory/transfers/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Transfer</th><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/inventory/transfers' }) %><th>From</th><th>To</th><th>Products</th><th>By</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (t) { %>
+          <tr><td><a class="link font-mono text-xs" href="/inventory/transfers/<%= t.id %>"><%= t.transfer_no %></a></td><td><%= fmt.date(t.transfer_date) %></td><td><%= t.from_code %></td><td><%= t.to_code %></td><td class="text-xs"><%= t.skus %> (<%= t.line_count %> lines)</td><td class="text-xs"><%= t.user_name %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No transfers recorded.', icon: 'arrow-left-right' }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/inventory/transfers' }) %>
+</div>

@@ -1,0 +1,26 @@
+<%# params: pg (pageInfo), base (path) ; preserves current query string %>
+<%
+  function pageUrl(p, extra) {
+    var params = [];
+    var q = Object.assign({}, query, extra || {}, { page: p });
+    Object.keys(q).forEach(function (k) { if (q[k] !== undefined && q[k] !== '' && typeof q[k] === 'string' || typeof q[k] === 'number') params.push(encodeURIComponent(k) + '=' + encodeURIComponent(q[k])); });
+    return base + '?' + params.join('&');
+  }
+  var from = pg.total === 0 ? 0 : (pg.page - 1) * pg.size + 1;
+  var to = Math.min(pg.total, pg.page * pg.size);
+%>
+<div class="no-print flex flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-4 py-3 text-sm dark:border-stone-800">
+  <div class="text-stone-500">Showing <span class="font-medium text-stone-700 dark:text-stone-200"><%= from %>–<%= to %></span> of <span class="font-medium text-stone-700 dark:text-stone-200"><%= fmt.qty(pg.total) %></span></div>
+  <div class="flex items-center gap-2">
+    <form method="get" action="<%= base %>" class="flex items-center gap-1">
+      <% Object.keys(query).forEach(function (k) { if (k !== 'size' && k !== 'page' && typeof query[k] === 'string') { %><input type="hidden" name="<%= k %>" value="<%= query[k] %>"><% } }) %>
+      <label for="page-size" class="sr-only">Rows per page</label>
+      <select id="page-size" name="size" class="input input-sm w-auto" data-autosubmit>
+        <% [10, 25, 50, 100].forEach(function (s) { %><option value="<%= s %>" <%= pg.size === s ? 'selected' : '' %>><%= s %> / page</option><% }) %>
+      </select>
+    </form>
+    <% if (pg.page > 1) { %><a class="btn-secondary btn-sm" href="<%= pageUrl(pg.page - 1) %>" aria-label="Previous page"><i data-lucide="chevron-left" class="h-4 w-4"></i></a><% } else { %><span class="btn-secondary btn-sm opacity-50" aria-disabled="true"><i data-lucide="chevron-left" class="h-4 w-4"></i></span><% } %>
+    <span class="tabular-nums text-stone-600 dark:text-stone-300">Page <%= pg.page %> of <%= pg.pages %></span>
+    <% if (pg.page < pg.pages) { %><a class="btn-secondary btn-sm" href="<%= pageUrl(pg.page + 1) %>" aria-label="Next page"><i data-lucide="chevron-right" class="h-4 w-4"></i></a><% } else { %><span class="btn-secondary btn-sm opacity-50" aria-disabled="true"><i data-lucide="chevron-right" class="h-4 w-4"></i></span><% } %>
+  </div>
+</div>

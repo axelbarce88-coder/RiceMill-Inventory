@@ -1,0 +1,21 @@
+<%- include('../partials/page-header', { heading: 'Stock adjustments', subtitle: 'Manual stock-in / stock-out with mandatory reasons. Each adjustment posts a ledger movement and an audit entry.', actions: [can('inventory.adjust') ? { label: 'New adjustment', href: '/inventory/adjustments/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Adjustment no., SKU or product"></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'no', label: 'No.', pg: pg, base: '/inventory/adjustments' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/inventory/adjustments' }) %><th>Product</th><th>Lot</th><th>Wh</th><th>Direction</th><th class="num">Quantity</th><th>Reason</th><th>By</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (a) { %>
+          <tr><td class="font-mono text-xs"><%= a.adjustment_no %></td><td><%= fmt.date(a.adjustment_date) %></td><td><a class="link" href="/inventory/products/<%= a.product_id %>"><%= a.sku %></a></td><td class="font-mono text-xs"><%= a.batch_no %></td><td><%= a.warehouse_code %></td>
+            <td><span class="<%= a.direction === 'IN' ? 'badge-green' : 'badge-red' %>"><%= a.direction === 'IN' ? 'Stock in' : 'Stock out' %></span></td>
+            <td class="num"><%= fmt.qty(a.quantity) %> <%= a.uom %></td><td class="max-w-xs whitespace-normal text-xs"><span class="font-medium"><%= fmt.label(a.reason_code) %>:</span> <%= a.reason %></td><td class="text-xs"><%= a.user_name %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No adjustments recorded.', icon: 'sliders-horizontal' }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/inventory/adjustments' }) %>
+</div>

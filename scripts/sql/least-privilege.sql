@@ -1,0 +1,22 @@
+-- RiceMill Pro least-privilege model for the RUNTIME application user (DB_USER).
+--
+-- MySQL privileges are additive, so a database-wide "GRANT ... ON db.*" would also allow UPDATE/DELETE on
+-- audit_logs. Grants are therefore applied per table by `npm run db:grants` (scripts/apply-grants.js),
+-- which runs as MIGRATION_DB_USER and issues, for every table:
+--
+--   GRANT SELECT, INSERT, UPDATE, DELETE ON `db`.`<table>` TO 'app'@'host';
+--
+-- except:
+--   audit_logs         -> GRANT SELECT, INSERT          (append-only; triggers also block UPDATE/DELETE)
+--   login_attempts     -> GRANT SELECT, INSERT
+--   schema_migrations  -> GRANT SELECT
+--
+-- The runtime user receives no CREATE/ALTER/DROP/INDEX/TRIGGER/GRANT privileges.
+-- Run `node scripts/apply-grants.js --print` to see the exact statements without executing them.
+--
+-- Create the users (as a MySQL administrator) before running migrations, for example:
+--   CREATE DATABASE ricemill_pro CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+--   CREATE USER 'ricemill_owner'@'localhost' IDENTIFIED BY '<strong password>';
+--   GRANT ALL PRIVILEGES ON ricemill_pro.* TO 'ricemill_owner'@'localhost';
+--   CREATE USER 'ricemill_app'@'localhost' IDENTIFIED BY '<another strong password>';
+-- (ricemill_owner needs GRANT OPTION, or an administrator must run the printed statements.)

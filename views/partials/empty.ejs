@@ -1,0 +1,6 @@
+<%# params: message, icon (optional), action (optional {label, href}) %>
+<div class="flex flex-col items-center justify-center px-6 py-14 text-center">
+  <span class="flex h-12 w-12 items-center justify-center rounded-full bg-cream-200 text-stone-500 dark:bg-stone-800"><i data-lucide="<%= locals.icon || 'inbox' %>" class="h-6 w-6"></i></span>
+  <p class="mt-3 text-sm text-stone-600 dark:text-stone-300"><%= message %></p>
+  <% if (locals.action) { %><a href="<%= action.href %>" class="btn-primary mt-4"><i data-lucide="plus" class="h-4 w-4"></i><%= action.label %></a><% } %>
+</div>

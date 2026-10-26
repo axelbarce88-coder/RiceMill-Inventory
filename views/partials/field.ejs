@@ -1,0 +1,37 @@
+<%#
+  Generic accessible form field.
+  params: name, label, type (text|number|date|email|password|select|textarea|checkbox), value, options [[value,label]],
+          required, help, placeholder, step, min, max, cls, attrs (object of extra attributes), id
+%>
+<%
+  var fid = locals.id || ('f_' + name.replace(/[^\w]/g, '_'));
+  var err = errors && errors[name];
+  var t = locals.type || 'text';
+  var v = (locals.value === undefined || locals.value === null) ? '' : String(locals.value);
+  var extra = locals.attrs || {};
+%>
+<div class="<%= locals.cls || '' %>">
+  <% if (t === 'checkbox') { %>
+    <label class="flex items-center gap-2 text-sm font-medium text-stone-700 dark:text-stone-300" for="<%= fid %>">
+      <input type="checkbox" id="<%= fid %>" name="<%= name %>" class="checkbox" <%= locals.value ? 'checked' : '' %> <% Object.keys(extra).forEach(function (k) { %> <%= k %>="<%= extra[k] %>"<% }) %>>
+      <%= label %>
+    </label>
+  <% } else { %>
+    <label class="label" for="<%= fid %>"><%= label %><% if (locals.required) { %> <span class="text-red-700" aria-hidden="true">*</span><% } %></label>
+    <% if (t === 'select') { %>
+      <select id="<%= fid %>" name="<%= name %>" class="input <%= err ? 'input-error' : '' %>" <%= locals.required ? 'required' : '' %> <% if (err) { %>aria-invalid="true" aria-describedby="<%= fid %>_err"<% } %> <% Object.keys(extra).forEach(function (k) { %> <%= k %>="<%= extra[k] %>"<% }) %>>
+        <% if (locals.placeholder !== false) { %><option value=""><%= locals.placeholder || '— Select —' %></option><% } %>
+        <% (locals.options || []).forEach(function (o) { %><option value="<%= o[0] %>" <%= String(o[0]) === v ? 'selected' : '' %> <% if (o[2]) { Object.keys(o[2]).forEach(function (k) { %> <%= k %>="<%= o[2][k] %>"<% }) } %>><%= o[1] %></option><% }) %>
+      </select>
+    <% } else if (t === 'textarea') { %>
+      <textarea id="<%= fid %>" name="<%= name %>" rows="3" class="input <%= err ? 'input-error' : '' %>" <%= locals.required ? 'required' : '' %> <% if (err) { %>aria-invalid="true" aria-describedby="<%= fid %>_err"<% } %> maxlength="<%= extra.maxlength || 500 %>"><%= v %></textarea>
+    <% } else { %>
+      <input type="<%= t === 'decimal' ? 'text' : t %>" id="<%= fid %>" name="<%= name %>" value="<%= t === 'password' ? '' : v %>" class="input <%= err ? 'input-error' : '' %> <%= t === 'decimal' ? 'text-right tabular-nums' : '' %>"
+        <%= locals.required ? 'required' : '' %> <% if (locals.placeholder) { %>placeholder="<%= placeholder %>"<% } %>
+        <% if (t === 'decimal') { %>inputmode="decimal" pattern="^\d+(\.\d+)?$"<% } %>
+        <% if (locals.min !== undefined) { %>min="<%= min %>"<% } %> <% if (locals.max !== undefined) { %>max="<%= max %>"<% } %> <% if (locals.step) { %>step="<%= step %>"<% } %>
+        <% if (err) { %>aria-invalid="true" aria-describedby="<%= fid %>_err"<% } %> <% Object.keys(extra).forEach(function (k) { %> <%= k %>="<%= extra[k] %>"<% }) %>>
+    <% } %>
+  <% } %>
+  <% if (err) { %><p class="field-error" id="<%= fid %>_err"><%= err %></p><% } else if (locals.help) { %><p class="help"><%= help %></p><% } %>
+</div>

@@ -1,0 +1,30 @@
+<%- include('../partials/page-header', { heading: 'New stock adjustment', subtitle: 'Use for damage, spoilage, found stock, opening balances and corrections. Negative stock is never allowed.' }) %>
+<div class="card max-w-3xl">
+  <div class="card-body">
+    <%- include('../partials/form-errors') %>
+    <form method="post" action="/inventory/adjustments" class="grid gap-4 sm:grid-cols-2" data-confirm="Post this adjustment to the inventory ledger? It cannot be edited afterwards (post a reversing adjustment to correct it).">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+      <%- include('../partials/field', { name: 'direction', label: 'Direction', type: 'select', value: old.direction, placeholder: false, options: [['OUT', 'Stock out (decrease)'], ['IN', 'Stock in (increase)']] }) %>
+      <%- include('../partials/field', { name: 'adjustment_date', label: 'Date', type: 'date', value: old.adjustment_date, required: true }) %>
+      <div class="sm:col-span-2">
+        <label class="label" for="adj_product">Product <span class="text-red-700">*</span></label>
+        <select id="adj_product" name="product_id" class="input <%= errors.product_id ? 'input-error' : '' %>" required><%- include('../partials/product-options', { productOptions: productOptions, selected: old.product_id }) %></select>
+        <% if (errors.product_id) { %><p class="field-error"><%= errors.product_id %></p><% } %>
+      </div>
+      <%- include('../partials/field', { name: 'warehouse_id', id: 'adj_wh', label: 'Warehouse', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+      <div>
+        <label class="label" for="adj_batch">Lot</label>
+        <select id="adj_batch" name="batch_id" class="input" data-batch-picker data-product-source="#adj_product" data-warehouse-source="#adj_wh" data-auto data-selected="<%= old.batch_id || '' %>"><option value="">Auto</option></select>
+        <p class="help">Stock out: blank = first-expiry/first-in across lots. Stock in: blank = create a new lot.</p>
+      </div>
+      <%- include('../partials/field', { name: 'quantity', label: 'Quantity', type: 'decimal', value: old.quantity, required: true }) %>
+      <%- include('../partials/field', { name: 'uom_code', label: 'Unit', type: 'select', value: old.uom_code, placeholder: false, options: [['KG', 'Kilograms'], ['SACK', 'Sacks (product sack weight)'], ['MT', 'Metric tons'], ['PCS', 'Pieces']] }) %>
+      <%- include('../partials/field', { name: 'reason_code', label: 'Reason', type: 'select', value: old.reason_code, required: true, options: reasons.map(function (r) { return [r, fmt.label(r)]; }) }) %>
+      <%- include('../partials/field', { name: 'unit_cost', label: 'Unit cost for stock-in (₱ per base unit)', type: 'decimal', value: old.unit_cost, help: 'Stock in only. Blank = current average cost. Required for opening balances.' }) %>
+      <%- include('../partials/field', { name: 'expiry_date', label: 'Expiry date (new lot)', type: 'date', value: old.expiry_date }) %>
+      <%- include('../partials/field', { name: 'reason', label: 'Reason details', type: 'textarea', value: old.reason, required: true, cls: 'sm:col-span-2', help: 'Mandatory. Describe what happened (min. 5 characters). Recorded in the audit trail.' }) %>
+      <div class="flex gap-2 sm:col-span-2"><button class="btn-primary"><i data-lucide="check" class="h-4 w-4"></i>Post adjustment</button><a href="/inventory/adjustments" class="btn-secondary">Cancel</a></div>
+    </form>
+  </div>
+</div>

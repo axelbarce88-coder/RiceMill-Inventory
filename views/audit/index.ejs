@@ -1,0 +1,40 @@
+<%- include('../partials/page-header', { heading: 'Audit trail', subtitle: 'Append-only record of security events, approvals, postings and configuration changes.' }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800" data-range-form>
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Action, user, entity id or request id"></div>
+    <div><label class="label" for="user_id">User</label>
+      <select id="user_id" name="user_id" class="input"><option value="">All users</option>
+        <% users.forEach(function (u) { %><option value="<%= u.id %>" <%= String(query.user_id) === String(u.id) ? 'selected' : '' %>><%= u.full_name %></option><% }) %></select></div>
+    <div><label class="label" for="entity_type">Entity</label>
+      <select id="entity_type" name="entity_type" class="input"><option value="">All</option>
+        <% types.forEach(function (t) { %><option value="<%= t %>" <%= query.entity_type === t ? 'selected' : '' %>><%= fmt.label(t) %></option><% }) %></select></div>
+    <div><label class="label" for="range">Period</label>
+      <select id="range" name="range" class="input" data-range-select>
+        <% [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['custom', 'Custom']].forEach(function (o) { %><option value="<%= o[0] %>" <%= r.range === o[0] ? 'selected' : '' %>><%= o[1] %></option><% }) %>
+      </select></div>
+    <div data-range-custom <% if (r.range !== 'custom') { %>hidden<% } %> class="flex gap-2">
+      <div><label class="label" for="from">From</label><input id="from" type="date" name="from" value="<%= r.from %>" class="input"></div>
+      <div><label class="label" for="to">To</label><input id="to" type="date" name="to" value="<%= r.to %>" class="input"></div>
+    </div>
+    <button class="btn-secondary"><i data-lucide="filter" class="h-4 w-4"></i>Filter</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'when', label: 'When', pg: pg, base: '/audit' }) %><th>User</th><th>Action</th><th>Entity</th><th>Reason</th><th>IP</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (a) { %>
+          <tr>
+            <td><a class="link" href="/audit/<%= a.id %>"><%= fmt.datetime(a.created_at, tz) %></a></td>
+            <td><%= a.username || 'system' %></td>
+            <td class="font-mono text-xs"><%= a.action %></td>
+            <td class="text-xs"><%= a.entity_type ? fmt.label(a.entity_type) + ' #' + (a.entity_id || '') : '—' %></td>
+            <td class="max-w-xs truncate text-xs" title="<%= a.reason || '' %>"><%= a.reason || '' %></td>
+            <td class="font-mono text-xs"><%= a.ip_address || '' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No audit entries for this period and filter.', icon: 'scroll-text' }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/audit' }) %>
+</div>

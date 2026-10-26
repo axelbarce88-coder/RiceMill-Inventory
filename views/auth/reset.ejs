@@ -1,0 +1,13 @@
+<h2 class="text-2xl font-semibold tracking-tight">Choose a new password</h2>
+<% if (!valid) { %>
+  <div class="alert-error mt-5" role="alert"><i data-lucide="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i><span>This reset link is invalid or has expired. Request a new one.</span></div>
+  <p class="mt-6 text-center text-sm"><a href="/forgot-password" class="link">Request a new link</a></p>
+<% } else { %>
+  <%- include('../partials/form-errors') %>
+  <form method="post" action="/reset-password/<%= token %>" class="mt-6 space-y-4">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/field', { name: 'password', label: 'New password', type: 'password', required: true, help: 'At least 10 characters with letters and numbers.', attrs: { autocomplete: 'new-password' } }) %>
+    <%- include('../partials/field', { name: 'password_confirm', label: 'Confirm new password', type: 'password', required: true, attrs: { autocomplete: 'new-password' } }) %>
+    <button class="btn-primary w-full">Set password</button>
+  </form>
+<% } %>

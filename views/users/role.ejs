@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', { heading: role.name, subtitle: role.description }) %>
+<% var locked = role.code === 'SUPER_ADMIN'; var modules = {}; permissions.forEach(function (p) { (modules[p.module] = modules[p.module] || []).push(p); }); %>
+<% if (locked) { %><div class="alert-info mb-4"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Super Admin always has every permission and cannot be restricted.</span></div><% } %>
+<form method="post" action="/users/roles/<%= role.id %>" data-confirm="Save permission changes for <%= role.name %>? They apply to all users with this role immediately.">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    <% Object.keys(modules).forEach(function (m) { %>
+      <fieldset class="card">
+        <legend class="sr-only"><%= m %></legend>
+        <div class="card-header"><h2 class="card-title"><%= fmt.label(m) %></h2></div>
+        <div class="card-body space-y-2">
+          <% modules[m].forEach(function (p) { %>
+            <label class="flex items-start gap-2 text-sm">
+              <input type="checkbox" class="checkbox mt-0.5" name="permissions" value="<%= p.code %>" <%= locked || role.granted.has(p.code) ? 'checked' : '' %> <%= locked ? 'disabled' : '' %>>
+              <span><span class="font-mono text-xs"><%= p.code %></span><span class="block text-xs text-stone-500"><%= p.description %></span></span>
+            </label>
+          <% }) %>
+        </div>
+      </fieldset>
+    <% }) %>
+  </div>
+  <% if (!locked) { %><div class="mt-6 flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save permissions</button><a href="/users/roles" class="btn-secondary">Back</a></div><% } %>
+</form>

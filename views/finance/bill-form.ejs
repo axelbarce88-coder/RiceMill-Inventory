@@ -1,0 +1,14 @@
+<%- include('../partials/page-header', { heading: 'New supplier bill', subtitle: 'For purchases not received through palay receiving (hauling, services, supplies on account). Palay receipts create their bills automatically.' }) %>
+<div class="card max-w-3xl"><div class="card-body">
+  <%- include('../partials/form-errors') %>
+  <form method="post" action="/finance/payables" class="grid gap-4 sm:grid-cols-2">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/field', { name: 'supplier_id', label: 'Supplier', type: 'select', value: old.supplier_id, required: true, cls: 'sm:col-span-2', options: supplierOptions.map(function (s) { return [s.id, s.code + ' — ' + s.name]; }) }) %>
+    <%- include('../partials/field', { name: 'supplier_invoice_ref', label: "Supplier's invoice no.", value: old.supplier_invoice_ref }) %>
+    <%- include('../partials/field', { name: 'amount', label: 'Amount (₱)', type: 'decimal', value: old.amount, required: true }) %>
+    <%- include('../partials/field', { name: 'bill_date', label: 'Bill date', type: 'date', value: old.bill_date, required: true }) %>
+    <%- include('../partials/field', { name: 'due_date', label: 'Due date', type: 'date', value: old.due_date, help: 'Blank = bill date + supplier payment terms.' }) %>
+    <%- include('../partials/field', { name: 'notes', label: 'Description', value: old.notes, required: true, cls: 'sm:col-span-2' }) %>
+    <div class="flex gap-2 sm:col-span-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Record bill</button><a href="/finance/payables" class="btn-secondary">Cancel</a></div>
+  </form>
+</div></div>

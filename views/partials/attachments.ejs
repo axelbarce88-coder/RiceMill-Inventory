@@ -1,0 +1,23 @@
+<%# params: files (array), uploadAction (optional), canUpload %>
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Attachments</h2></div>
+  <div class="card-body space-y-3">
+    <% if (!files.length) { %><p class="text-sm text-stone-500">No supporting documents attached.</p><% } %>
+    <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+      <% files.forEach(function (f) { %>
+        <li class="flex items-center justify-between gap-3 py-2 text-sm">
+          <a class="link flex min-w-0 items-center gap-2" href="/attachments/<%= f.id %>"><i data-lucide="paperclip" class="h-4 w-4 shrink-0"></i><span class="truncate"><%= f.original_name %></span></a>
+          <span class="shrink-0 text-xs text-stone-500"><%= Math.max(1, Math.round(f.size_bytes / 1024)) %> KB · <%= f.uploaded_by_name %></span>
+        </li>
+      <% }) %>
+    </ul>
+    <% if (locals.uploadAction && locals.canUpload) { %>
+      <form method="post" action="<%= uploadAction %>?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 border-t border-stone-100 pt-3 dark:border-stone-800">
+        <label class="sr-only" for="attachment">File</label>
+        <input id="attachment" type="file" name="attachment" accept=".pdf,.png,.jpg,.jpeg,.webp" required class="block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:text-sm file:font-medium file:text-brand-800 hover:file:bg-brand-100 sm:w-auto">
+        <button class="btn-secondary btn-sm"><i data-lucide="upload" class="h-4 w-4"></i>Upload</button>
+        <p class="help w-full">PDF, PNG, JPG or WEBP up to <%= locals.maxMb || 5 %> MB.</p>
+      </form>
+    <% } %>
+  </div>
+</div>

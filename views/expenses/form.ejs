@@ -1,0 +1,15 @@
+<%- include('../partials/page-header', { heading: e ? 'Edit ' + e.voucher_no : 'New expense voucher', subtitle: 'Vouchers of ' + fmt.peso(threshold) + ' or more require approval by someone other than the preparer.' }) %>
+<div class="card max-w-3xl"><div class="card-body">
+  <%- include('../partials/form-errors') %>
+  <form method="post" action="<%= e ? '/expenses/' + e.id : '/expenses' %>" class="grid gap-4 sm:grid-cols-2">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/field', { name: 'expense_date', label: 'Date', type: 'date', value: old.expense_date, required: true }) %>
+    <%- include('../partials/field', { name: 'category_id', label: 'Category', type: 'select', value: old.category_id, required: true, options: categories.map(function (c) { return [c.id, c.name]; }) }) %>
+    <%- include('../partials/field', { name: 'payee', label: 'Payee', value: old.payee, required: true, attrs: { maxlength: 150 } }) %>
+    <%- include('../partials/field', { name: 'amount', label: 'Amount (₱)', type: 'decimal', value: fmt.plain(old.amount), required: true }) %>
+    <%- include('../partials/field', { name: 'description', label: 'Description', value: old.description, required: true, cls: 'sm:col-span-2', attrs: { maxlength: 255 }, placeholder: 'e.g. Meralco bill, mill building, September 2026' }) %>
+    <%- include('../partials/field', { name: 'payment_method', label: 'Payment method', type: 'select', value: old.payment_method, required: true, placeholder: false, options: methods.map(function (m) { return [m, fmt.label(m)]; }) }) %>
+    <%- include('../partials/field', { name: 'reference_no', label: 'Reference no.', value: old.reference_no, help: 'Official receipt, check or transfer reference. Never enter card or bank login details.', attrs: { maxlength: 60 } }) %>
+    <div class="flex gap-2 sm:col-span-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save draft</button><a href="<%= e ? '/expenses/' + e.id : '/expenses' %>" class="btn-secondary">Cancel</a></div>
+  </form>
+</div></div>

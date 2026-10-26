@@ -1,0 +1,35 @@
+<%# Shared sales line editor. params: items, productOptions, errors, maxDiscount %>
+<% var unitOpts = function (it) {
+     var p = productOptions.find(function (x) { return String(x.id) === String(it.product_id); });
+     var units = p ? p.units : ['KG', 'SACK', 'MT'];
+     return units.map(function (u) { return '<option value="' + u + '"' + (it.uom_code === u ? ' selected' : '') + '>' + u + '</option>'; }).join('');
+   }; %>
+<div class="card-body space-y-2" data-lines data-calc="sales" data-next-index="<%= items.length %>">
+  <% items.forEach(function (it, i) { var e = function (f) { return errors['items.' + i + '.' + f]; }; %>
+    <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+      <div class="sm:col-span-4"><label class="label" for="sp_<%= i %>">Product</label><select id="sp_<%= i %>" name="items[<%= i %>][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: it.product_id, priceField: 'selling_price' }) %></select>
+        <% if (e('product_id')) { %><p class="field-error"><%= e('product_id') %></p><% } %><p class="help" data-stock-hint></p></div>
+      <div class="sm:col-span-2"><label class="label" for="sq_<%= i %>">Quantity</label><input id="sq_<%= i %>" name="items[<%= i %>][quantity]" value="<%= it.quantity || '' %>" class="input text-right <%= e('quantity') ? 'input-error' : '' %>" inputmode="decimal" data-f="quantity" required>
+        <% if (e('quantity')) { %><p class="field-error"><%= e('quantity') %></p><% } %></div>
+      <div class="sm:col-span-1"><label class="label" for="su_<%= i %>">Unit</label><select id="su_<%= i %>" name="items[<%= i %>][uom_code]" class="input px-2" data-f="uom_code"><%- unitOpts(it) %></select>
+        <% if (e('uom_code')) { %><p class="field-error"><%= e('uom_code') %></p><% } %></div>
+      <div class="sm:col-span-2"><label class="label" for="sr_<%= i %>">Price / unit (₱)</label><input id="sr_<%= i %>" name="items[<%= i %>][unit_price]" value="<%= it.unit_price || '' %>" class="input text-right" inputmode="decimal" data-f="unit_price" required <% if (it.unit_price) { %>data-manual="1"<% } %>>
+        <% if (e('unit_price')) { %><p class="field-error"><%= e('unit_price') %></p><% } %></div>
+      <div class="sm:col-span-1"><label class="label" for="sd_<%= i %>">Disc. %</label><input id="sd_<%= i %>" name="items[<%= i %>][discount_pct]" value="<%= it.discount_pct || '0' %>" class="input px-2 text-right" inputmode="decimal" data-f="discount_pct"></div>
+      <div class="text-right sm:col-span-1"><span class="label">Total</span><span class="block py-2 text-sm font-medium tabular-nums" data-line-total>₱0.00</span></div>
+      <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+    </div>
+  <% }) %>
+</div>
+<template data-line-template>
+  <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+    <div class="sm:col-span-4"><label class="label" for="sp___i__">Product</label><select id="sp___i__" name="items[__i__][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: '', priceField: 'selling_price' }) %></select><p class="help" data-stock-hint></p></div>
+    <div class="sm:col-span-2"><label class="label" for="sq___i__">Quantity</label><input id="sq___i__" name="items[__i__][quantity]" class="input text-right" inputmode="decimal" data-f="quantity" required></div>
+    <div class="sm:col-span-1"><label class="label" for="su___i__">Unit</label><select id="su___i__" name="items[__i__][uom_code]" class="input px-2" data-f="uom_code"><option value="SACK">SACK</option><option value="KG">KG</option></select></div>
+    <div class="sm:col-span-2"><label class="label" for="sr___i__">Price / unit (₱)</label><input id="sr___i__" name="items[__i__][unit_price]" class="input text-right" inputmode="decimal" data-f="unit_price" required></div>
+    <div class="sm:col-span-1"><label class="label" for="sd___i__">Disc. %</label><input id="sd___i__" name="items[__i__][discount_pct]" value="0" class="input px-2 text-right" inputmode="decimal" data-f="discount_pct"></div>
+    <div class="text-right sm:col-span-1"><span class="label">Total</span><span class="block py-2 text-sm font-medium tabular-nums" data-line-total>₱0.00</span></div>
+    <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+  </div>
+</template>
+<p class="help px-5 pb-2">Discounts above <%= maxDiscount %>% require discount authorization. Stock shown is on hand in the default warehouse; availability is re-checked on the server at confirmation.</p>

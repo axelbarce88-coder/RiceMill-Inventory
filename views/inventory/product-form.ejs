@@ -1,0 +1,28 @@
+<%- include('../partials/page-header', { heading: product ? 'Edit product' : 'New product', subtitle: product ? product.sku + ' · ' + product.name : 'Quantities are tracked in kilograms (weight products) or pieces (count products).' }) %>
+<div class="card max-w-4xl">
+  <div class="card-body">
+    <%- include('../partials/form-errors') %>
+    <form method="post" action="<%= product ? '/inventory/products/' + product.id : '/inventory/products' %>" class="grid gap-4 sm:grid-cols-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/field', { name: 'sku', label: 'SKU / product code', value: old.sku, required: true, placeholder: 'RICE-SIN-WM-50', attrs: { maxlength: 40 } }) %>
+      <%- include('../partials/field', { name: 'barcode', label: 'Barcode', value: old.barcode, help: 'Optional EAN/UPC or internal barcode.' }) %>
+      <%- include('../partials/field', { name: 'name', label: 'Name', value: old.name, required: true, cls: 'sm:col-span-2', placeholder: 'Sinandomeng Well-Milled Rice 50 kg' }) %>
+      <%- include('../partials/field', { name: 'category_id', label: 'Category', type: 'select', value: old.category_id, required: true, options: categories.map(function (c) { return [c.id, fmt.label(c.category_class) + ' · ' + c.name]; }) }) %>
+      <%- include('../partials/field', { name: 'variety_id', label: 'Rice variety', type: 'select', value: old.variety_id, placeholder: '— None —', options: varieties.map(function (v) { return [v.id, v.name]; }) }) %>
+      <%- include('../partials/field', { name: 'grade', label: 'Grade', value: old.grade, placeholder: 'Premium, Well-milled, Regular-milled…' }) %>
+      <%- include('../partials/field', { name: 'base_uom', label: 'Base unit', type: 'select', value: old.base_uom, placeholder: false, options: [['KG', 'Kilogram (weight)'], ['PCS', 'Piece (count)']], help: product ? 'Cannot change after stock movements exist.' : null }) %>
+      <%- include('../partials/field', { name: 'sack_weight_kg', label: 'Sack / pack weight (kg)', type: 'decimal', value: old.sack_weight_kg, help: 'Weight products only. Required to receive or sell in sacks. Each product defines its own pack size.' }) %>
+      <%- include('../partials/field', { name: 'reorder_level', label: 'Reorder level (base unit)', type: 'decimal', value: old.reorder_level, required: true, help: '0 disables low-stock alerts.' }) %>
+      <%- include('../partials/field', { name: 'purchase_cost', label: 'Reference purchase cost (₱ per base unit)', type: 'decimal', value: old.purchase_cost, required: true, help: 'Used as default PO price. Inventory valuation uses the system-maintained average cost.' }) %>
+      <%- include('../partials/field', { name: 'selling_price', label: 'Selling price (₱ per base unit)', type: 'decimal', value: old.selling_price, required: true, help: 'Price per kg or per piece. Sack price = this × sack weight.' }) %>
+      <%- include('../partials/field', { name: 'shelf_life_days', label: 'Shelf life (days)', type: 'number', min: 1, value: old.shelf_life_days, help: 'Optional. Sets expiry on lots produced or received.' }) %>
+      <%- include('../partials/field', { name: 'description', label: 'Description', type: 'textarea', value: old.description, cls: 'sm:col-span-2' }) %>
+      <div class="flex flex-wrap gap-6 sm:col-span-2">
+        <%- include('../partials/field', { name: 'is_sellable', label: 'Can be sold', type: 'checkbox', value: old.is_sellable === 'on' || Number(old.is_sellable) === 1 }) %>
+        <%- include('../partials/field', { name: 'is_purchasable', label: 'Can be purchased', type: 'checkbox', value: old.is_purchasable === 'on' || Number(old.is_purchasable) === 1 }) %>
+        <%- include('../partials/field', { name: 'requires_inspection', label: 'Requires quality inspection on receipt', type: 'checkbox', value: old.requires_inspection === 'on' || Number(old.requires_inspection) === 1 }) %>
+      </div>
+      <div class="flex gap-2 sm:col-span-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save product</button><a href="<%= product ? '/inventory/products/' + product.id : '/inventory/products' %>" class="btn-secondary">Cancel</a></div>
+    </form>
+  </div>
+</div>

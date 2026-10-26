@@ -1,0 +1,22 @@
+<%- include('../partials/page-header', { heading: 'Purchase orders', subtitle: 'Palay and supplies purchasing: Draft → Pending approval → Approved → Received → Closed.', actions: [can('purchasing.create') ? { label: 'New PO', href: '/purchasing/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="PO number or supplier"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option><option value="OPEN" <%= query.status === 'OPEN' ? 'selected' : '' %>>Open for receiving</option>
+      <% ['DRAFT', 'PENDING_APPROVAL', 'APPROVED', 'PARTIALLY_RECEIVED', 'RECEIVED', 'CLOSED', 'REJECTED', 'CANCELLED'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'no', label: 'PO', pg: pg, base: '/purchasing' }) %><%- include('../partials/th', { key: 'date', label: 'Order date', pg: pg, base: '/purchasing' }) %><th>Supplier</th><%- include('../partials/th', { key: 'expected', label: 'Expected', pg: pg, base: '/purchasing' }) %><th class="num">Ordered</th><th class="num">Received</th><%- include('../partials/th', { key: 'total', label: 'Estimated total', pg: pg, base: '/purchasing', cls: 'num' }) %><th>Status</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (p) { %>
+          <tr><td><a class="link font-mono text-xs" href="/purchasing/<%= p.id %>"><%= p.po_no %></a></td><td><%= fmt.date(p.order_date) %></td><td><%= p.supplier_name %></td><td><%= fmt.date(p.expected_date) %></td>
+            <td class="num"><%= fmt.qty(p.qty_kg) %> kg</td><td class="num"><%= fmt.qty(p.received_kg) %> kg</td><td class="num"><%= fmt.peso(p.estimated_total) %></td><td><%- include('../partials/badge', { status: p.status }) %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No purchase orders found.', icon: 'shopping-cart', action: can('purchasing.create') ? { label: 'New PO', href: '/purchasing/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/purchasing' }) %>
+</div>

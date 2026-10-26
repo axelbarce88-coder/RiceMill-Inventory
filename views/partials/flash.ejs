@@ -1,0 +1,9 @@
+<div id="toasts" class="pointer-events-none fixed right-4 top-20 z-50 flex w-full max-w-sm flex-col gap-2" aria-live="polite">
+  <% if (locals.flash && flash.message) { var tone = { success: 'alert-success', error: 'alert-error', info: 'alert-info', warning: 'alert-warning' }[flash.type] || 'alert-info'; %>
+    <div class="<%= tone %> pointer-events-auto shadow-lg" role="<%= flash.type === 'error' ? 'alert' : 'status' %>" data-toast>
+      <i data-lucide="<%= flash.type === 'error' ? 'alert-circle' : flash.type === 'warning' ? 'alert-triangle' : 'check-circle-2' %>" class="mt-0.5 h-4 w-4 shrink-0"></i>
+      <div class="flex-1"><%= flash.message %></div>
+      <button type="button" class="opacity-60 hover:opacity-100" data-toast-close aria-label="Dismiss"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+  <% } %>
+</div>

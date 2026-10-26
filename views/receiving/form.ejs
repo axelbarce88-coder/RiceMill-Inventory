@@ -1,0 +1,89 @@
+<%- include('../partials/page-header', { heading: gr ? 'Edit ' + gr.receipt_no : 'Receive palay delivery', subtitle: 'Saved as a draft first. Inventory and payables are posted only when the receipt is confirmed.' }) %>
+<% var items = (old.items && old.items.length) ? old.items : [{}];
+   var num = function (v) { return v === null || v === undefined ? '' : String(v).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''); }; %>
+<div class="alert-info mb-4"><i data-lucide="calculator" class="mt-0.5 h-4 w-4 shrink-0"></i>
+  <span>Current rules: moisture standard <strong><%= rules.moistureStandard %>%</strong> (<%= fmt.label(rules.moistureMethod) %>, ×<%= rules.moistureFactor %>), impurity allowance <strong><%= rules.impurityAllowance %>%</strong> (<%= fmt.label(rules.impurityMethod) %>), maximum moisture <%= rules.maxMoisture %>%. <% if (can('settings.view')) { %><a class="link" href="/settings?tab=receiving">Change rules</a><% } %></span></div>
+<form method="post" action="<%= gr ? '/receiving/' + gr.id : '/receiving' %>" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/form-errors') %>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%- include('../partials/field', { name: 'purchase_order_id', label: 'Purchase order', type: 'select', value: old.purchase_order_id, placeholder: '— No PO (spot purchase) —', options: openPos.map(function (p) { return [p.id, p.po_no + ' · ' + p.supplier_name]; }), help: 'To load PO lines, open the PO and choose "Receive delivery".' }) %>
+    <%- include('../partials/field', { name: 'supplier_id', label: 'Supplier / farmer', type: 'select', value: old.supplier_id, required: true, options: supplierOptions.map(function (s) { return [s.id, s.code + ' — ' + s.name]; }) }) %>
+    <%- include('../partials/field', { name: 'warehouse_id', label: 'Receiving warehouse', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+    <%- include('../partials/field', { name: 'receipt_date', label: 'Receipt date', type: 'date', value: old.receipt_date, required: true }) %>
+    <%- include('../partials/field', { name: 'vehicle_plate', label: 'Vehicle plate no.', value: old.vehicle_plate, placeholder: 'ABC 1234' }) %>
+    <%- include('../partials/field', { name: 'driver_name', label: 'Driver', value: old.driver_name }) %>
+    <%- include('../partials/field', { name: 'delivery_ref', label: 'Supplier delivery / weigh ticket ref.', value: old.delivery_ref }) %>
+    <%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes }) %>
+  </div></div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Weights, moisture and quality</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add line</button></div>
+    <div class="card-body space-y-4" data-lines data-calc="receiving" data-next-index="<%= items.length %>" data-rules="<%= JSON.stringify(rules) %>">
+      <% items.forEach(function (it, i) { var e = function (f) { return errors['items.' + i + '.' + f]; }; %>
+        <fieldset class="rounded-lg border border-stone-200 p-4 dark:border-stone-700" data-line>
+          <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Line</legend>
+          <input type="hidden" name="items[<%= i %>][purchase_order_item_id]" value="<%= it.purchase_order_item_id || '' %>">
+          <div class="grid gap-3 sm:grid-cols-6">
+            <div class="sm:col-span-3"><label class="label" for="rp_<%= i %>">Palay product / variety</label><select id="rp_<%= i %>" name="items[<%= i %>][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: it.product_id, priceField: 'purchase_cost' }) %></select><% if (e('product_id')) { %><p class="field-error"><%= e('product_id') %></p><% } %></div>
+            <div><label class="label" for="rs_<%= i %>">Sacks</label><input id="rs_<%= i %>" name="items[<%= i %>][sacks]" value="<%= it.sacks === null || it.sacks === undefined ? '' : it.sacks %>" class="input text-right" inputmode="numeric"></div>
+            <div><label class="label" for="rg_<%= i %>">Gross kg</label><input id="rg_<%= i %>" name="items[<%= i %>][gross_kg]" value="<%= num(it.gross_kg) %>" class="input text-right <%= e('gross_kg') ? 'input-error' : '' %>" inputmode="decimal" data-f="gross_kg" required><% if (e('gross_kg')) { %><p class="field-error"><%= e('gross_kg') %></p><% } %></div>
+            <div><label class="label" for="rt_<%= i %>">Tare kg</label><input id="rt_<%= i %>" name="items[<%= i %>][tare_kg]" value="<%= num(it.tare_kg) %>" class="input text-right <%= e('tare_kg') ? 'input-error' : '' %>" inputmode="decimal" data-f="tare_kg"><% if (e('tare_kg')) { %><p class="field-error"><%= e('tare_kg') %></p><% } %></div>
+            <div><label class="label" for="rm_<%= i %>">Moisture %</label><input id="rm_<%= i %>" name="items[<%= i %>][moisture_pct]" value="<%= num(it.moisture_pct) %>" class="input text-right <%= e('moisture_pct') ? 'input-error' : '' %>" inputmode="decimal" data-f="moisture_pct"><% if (e('moisture_pct')) { %><p class="field-error"><%= e('moisture_pct') %></p><% } %></div>
+            <div><label class="label" for="ri_<%= i %>">Impurity / foreign matter %</label><input id="ri_<%= i %>" name="items[<%= i %>][impurity_pct]" value="<%= num(it.impurity_pct) %>" class="input text-right" inputmode="decimal" data-f="impurity_pct"></div>
+            <div><label class="label" for="rr_<%= i %>">Rejected kg</label><input id="rr_<%= i %>" name="items[<%= i %>][rejected_kg]" value="<%= num(it.rejected_kg) %>" class="input text-right <%= e('rejected_kg') ? 'input-error' : '' %>" inputmode="decimal" data-f="rejected_kg"><% if (e('rejected_kg')) { %><p class="field-error"><%= e('rejected_kg') %></p><% } %></div>
+            <div class="sm:col-span-2"><label class="label" for="rrr_<%= i %>">Rejection reason</label><input id="rrr_<%= i %>" name="items[<%= i %>][rejection_reason]" value="<%= it.rejection_reason || '' %>" class="input <%= e('rejection_reason') ? 'input-error' : '' %>"><% if (e('rejection_reason')) { %><p class="field-error"><%= e('rejection_reason') %></p><% } %></div>
+            <div><label class="label" for="rpr_<%= i %>">Price / kg (₱)</label><input id="rpr_<%= i %>" name="items[<%= i %>][price_per_kg]" value="<%= num(it.price_per_kg) %>" class="input text-right" inputmode="decimal" data-f="price_per_kg" required></div>
+          </div>
+          <details class="mt-3" <%= it.inspection_result ? 'open' : '' %>>
+            <summary class="cursor-pointer text-sm font-medium text-brand-700 dark:text-brand-300">Quality inspection</summary>
+            <div class="mt-3 grid gap-3 sm:grid-cols-6">
+              <div><label class="label" for="qr_<%= i %>">Result</label><select id="qr_<%= i %>" name="items[<%= i %>][inspection_result]" class="input"><option value="">Not inspected</option>
+                <% ['PASSED', 'CONDITIONAL', 'FAILED'].forEach(function (r) { %><option value="<%= r %>" <%= it.inspection_result === r ? 'selected' : '' %>><%= fmt.label(r) %></option><% }) %></select></div>
+              <div><label class="label" for="qg_<%= i %>">Grain quality / class</label><input id="qg_<%= i %>" name="items[<%= i %>][grain_quality]" value="<%= it.grain_quality || '' %>" class="input" placeholder="Class A"></div>
+              <div><label class="label" for="qd_<%= i %>">Damaged %</label><input id="qd_<%= i %>" name="items[<%= i %>][damaged_pct]" value="<%= num(it.damaged_pct) %>" class="input text-right" inputmode="decimal"></div>
+              <div><label class="label" for="qc_<%= i %>">Discolored %</label><input id="qc_<%= i %>" name="items[<%= i %>][discolored_pct]" value="<%= num(it.discolored_pct) %>" class="input text-right" inputmode="decimal"></div>
+              <div><label class="label" for="qi_<%= i %>">Immature %</label><input id="qi_<%= i %>" name="items[<%= i %>][immature_pct]" value="<%= num(it.immature_pct) %>" class="input text-right" inputmode="decimal"></div>
+              <div><label class="label" for="qm_<%= i %>">Remarks</label><input id="qm_<%= i %>" name="items[<%= i %>][inspection_remarks]" value="<%= it.inspection_remarks || '' %>" class="input"></div>
+            </div>
+          </details>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-cream-50 px-3 py-2 text-sm dark:bg-stone-800">
+            <span>Net <strong data-net>—</strong> · Deductions <strong data-deduct>—</strong> · Accepted <strong data-accepted>—</strong> · Amount <strong data-line-total>₱0.00</strong> <span class="text-xs text-stone-500">(preview)</span></span>
+            <button type="button" class="btn-ghost btn-sm" data-remove-line><i data-lucide="trash-2" class="h-4 w-4"></i>Remove</button>
+          </div>
+        </fieldset>
+      <% }) %>
+    </div>
+    <template data-line-template>
+      <fieldset class="rounded-lg border border-stone-200 p-4 dark:border-stone-700" data-line>
+        <legend class="px-1 text-xs font-semibold uppercase tracking-wide text-stone-500">Line</legend>
+        <div class="grid gap-3 sm:grid-cols-6">
+          <div class="sm:col-span-3"><label class="label" for="rp___i__">Palay product / variety</label><select id="rp___i__" name="items[__i__][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: '', priceField: 'purchase_cost' }) %></select></div>
+          <div><label class="label" for="rs___i__">Sacks</label><input id="rs___i__" name="items[__i__][sacks]" class="input text-right" inputmode="numeric"></div>
+          <div><label class="label" for="rg___i__">Gross kg</label><input id="rg___i__" name="items[__i__][gross_kg]" class="input text-right" inputmode="decimal" data-f="gross_kg" required></div>
+          <div><label class="label" for="rt___i__">Tare kg</label><input id="rt___i__" name="items[__i__][tare_kg]" value="0" class="input text-right" inputmode="decimal" data-f="tare_kg"></div>
+          <div><label class="label" for="rm___i__">Moisture %</label><input id="rm___i__" name="items[__i__][moisture_pct]" class="input text-right" inputmode="decimal" data-f="moisture_pct"></div>
+          <div><label class="label" for="ri___i__">Impurity %</label><input id="ri___i__" name="items[__i__][impurity_pct]" class="input text-right" inputmode="decimal" data-f="impurity_pct"></div>
+          <div><label class="label" for="rr___i__">Rejected kg</label><input id="rr___i__" name="items[__i__][rejected_kg]" value="0" class="input text-right" inputmode="decimal" data-f="rejected_kg"></div>
+          <div class="sm:col-span-2"><label class="label" for="rrr___i__">Rejection reason</label><input id="rrr___i__" name="items[__i__][rejection_reason]" class="input"></div>
+          <div><label class="label" for="rpr___i__">Price / kg (₱)</label><input id="rpr___i__" name="items[__i__][price_per_kg]" class="input text-right" inputmode="decimal" data-f="price_per_kg" required></div>
+        </div>
+        <details class="mt-3"><summary class="cursor-pointer text-sm font-medium text-brand-700 dark:text-brand-300">Quality inspection</summary>
+          <div class="mt-3 grid gap-3 sm:grid-cols-6">
+            <div><label class="label" for="qr___i__">Result</label><select id="qr___i__" name="items[__i__][inspection_result]" class="input"><option value="">Not inspected</option><option value="PASSED">Passed</option><option value="CONDITIONAL">Conditional</option><option value="FAILED">Failed</option></select></div>
+            <div><label class="label" for="qg___i__">Grain quality</label><input id="qg___i__" name="items[__i__][grain_quality]" class="input"></div>
+            <div><label class="label" for="qd___i__">Damaged %</label><input id="qd___i__" name="items[__i__][damaged_pct]" class="input text-right" inputmode="decimal"></div>
+            <div><label class="label" for="qc___i__">Discolored %</label><input id="qc___i__" name="items[__i__][discolored_pct]" class="input text-right" inputmode="decimal"></div>
+            <div><label class="label" for="qi___i__">Immature %</label><input id="qi___i__" name="items[__i__][immature_pct]" class="input text-right" inputmode="decimal"></div>
+            <div><label class="label" for="qm___i__">Remarks</label><input id="qm___i__" name="items[__i__][inspection_remarks]" class="input"></div>
+          </div></details>
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-cream-50 px-3 py-2 text-sm dark:bg-stone-800">
+          <span>Net <strong data-net>—</strong> · Deductions <strong data-deduct>—</strong> · Accepted <strong data-accepted>—</strong> · Amount <strong data-line-total>₱0.00</strong></span>
+          <button type="button" class="btn-ghost btn-sm" data-remove-line><i data-lucide="trash-2" class="h-4 w-4"></i>Remove</button>
+        </div>
+      </fieldset>
+    </template>
+    <div class="flex justify-end border-t border-stone-200 px-5 py-3 text-sm dark:border-stone-800">Estimated payable:&nbsp;<span class="font-semibold tabular-nums" data-lines-total>₱0.00</span></div>
+  </div>
+  <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save draft</button><a href="<%= gr ? '/receiving/' + gr.id : '/receiving' %>" class="btn-secondary">Cancel</a></div>
+</form>

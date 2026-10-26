@@ -1,0 +1,13 @@
+<%# Sortable column header. params: key, label, pg, base, cls (optional) %>
+<%
+  var active = pg.sort === key;
+  var nextDir = active && pg.dir === 'asc' ? 'desc' : 'asc';
+  var params = [];
+  Object.keys(query).forEach(function (k) { if (['sort', 'dir', 'page'].indexOf(k) === -1 && typeof query[k] === 'string' && query[k] !== '') params.push(encodeURIComponent(k) + '=' + encodeURIComponent(query[k])); });
+  params.push('sort=' + encodeURIComponent(key), 'dir=' + nextDir);
+%>
+<th scope="col" class="<%= locals.cls || '' %>" aria-sort="<%= active ? (pg.dir === 'asc' ? 'ascending' : 'descending') : 'none' %>">
+  <a href="<%= base %>?<%= params.join('&') %>" class="inline-flex items-center gap-1 hover:text-stone-800 dark:hover:text-stone-100"><%= label %>
+    <% if (active) { %><i data-lucide="<%= pg.dir === 'asc' ? 'arrow-up' : 'arrow-down' %>" class="h-3 w-3"></i><% } else { %><i data-lucide="arrow-up-down" class="h-3 w-3 opacity-40"></i><% } %>
+  </a>
+</th>

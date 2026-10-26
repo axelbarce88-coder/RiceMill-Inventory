@@ -1,0 +1,15 @@
+<%- include('../partials/page-header', { heading: 'Invoices', subtitle: 'Issued when an order is confirmed. Balances reflect payments and credit memos.' }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Invoice no., OR no. or customer"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option>
+      <% ['OPEN', 'PARTIALLY_PAID', 'PAID', 'VOID'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><%- include('../partials/th', { key: 'no', label: 'Invoice', pg: pg, base: '/sales/invoices' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/sales/invoices' }) %><%- include('../partials/th', { key: 'due', label: 'Due', pg: pg, base: '/sales/invoices' }) %><th>Customer</th><th>Order</th><th>OR no.</th>
+      <%- include('../partials/th', { key: 'total', label: 'Total', pg: pg, base: '/sales/invoices', cls: 'num' }) %><th class="num">Balance</th><th>Status</th></tr></thead>
+    <tbody><% rows.forEach(function (i) { %><tr><td><a class="link font-mono text-xs" href="/sales/invoices/<%= i.id %>"><%= i.invoice_no %></a></td><td><%= fmt.date(i.invoice_date) %></td><td><%= fmt.date(i.due_date) %></td><td><%= i.customer_name %></td><td class="font-mono text-xs"><a class="link" href="/sales/<%= i.sales_order_id %>"><%= i.so_no %></a></td><td class="text-xs"><%= i.official_receipt_no || '—' %></td><td class="num"><%= fmt.peso(i.total_amount) %></td><td class="num"><%= i.status === 'VOID' ? '—' : fmt.peso(i.balance) %></td><td><%- include('../partials/badge', { status: i.status }) %></td></tr><% }) %></tbody>
+  </table><% if (!rows.length) { %><%- include('../partials/empty', { message: 'No invoices found.', icon: 'file-text' }) %><% } %></div>
+  <%- include('../partials/pagination', { pg: pg, base: '/sales/invoices' }) %>
+</div>

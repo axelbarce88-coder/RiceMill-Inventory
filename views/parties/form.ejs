@@ -1,0 +1,24 @@
+<%- include('../partials/page-header', { heading: record ? 'Edit ' + label.toLowerCase() : 'New ' + label.toLowerCase(), subtitle: record ? record.code + ' · ' + record.name : null }) %>
+<div class="card max-w-4xl">
+  <div class="card-body">
+    <%- include('../partials/form-errors') %>
+    <form method="post" action="<%= record ? base + '/' + record.id : base %>" class="grid gap-4 sm:grid-cols-2">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/field', { name: 'code', label: 'Code', value: old.code, required: true, help: 'Unique, e.g. ' + (kind === 'supplier' ? 'SUP-0012' : 'CUS-0045'), attrs: { maxlength: 20 } }) %>
+      <%- include('../partials/field', { name: 'name', label: kind === 'supplier' ? 'Full name / registered business name' : 'Customer / business name', value: old.name, required: true, attrs: { maxlength: 150 } }) %>
+      <%- include('../partials/field', { name: kind + '_type', label: 'Type', type: 'select', value: old[kind + '_type'], placeholder: false, options: types.map(function (t) { return [t, fmt.label(t)]; }) }) %>
+      <%- include('../partials/field', { name: 'status', label: 'Status', type: 'select', value: old.status, placeholder: false, options: [['ACTIVE', 'Active'], ['INACTIVE', 'Inactive'], ['BLOCKED', 'Blocked']] }) %>
+      <%- include('../partials/field', { name: 'contact_person', label: 'Contact person', value: old.contact_person }) %>
+      <%- include('../partials/field', { name: 'phone', label: 'Phone', value: old.phone, placeholder: '0917 123 4567', attrs: { inputmode: 'tel' } }) %>
+      <%- include('../partials/field', { name: 'email', label: 'E-mail', type: 'email', value: old.email }) %>
+      <%- include('../partials/field', { name: 'tin', label: 'TIN', value: old.tin, placeholder: '123-456-789-000' }) %>
+      <%- include('../partials/field', { name: 'address', label: 'Address', value: old.address, cls: 'sm:col-span-2', placeholder: 'Barangay, Municipality, Province' }) %>
+      <%- include('../partials/field', { name: 'payment_terms_days', label: 'Payment terms (days)', type: 'number', min: 0, max: 365, value: old.payment_terms_days, required: true, help: '0 = cash / due on receipt.' }) %>
+      <% if (kind === 'customer') { %>
+        <%- include('../partials/field', { name: 'credit_limit', label: 'Credit limit (₱)', type: 'decimal', value: old.credit_limit, help: 'Leave blank for no limit. Credit sales above the limit are blocked when enforcement is on.' }) %>
+      <% } %>
+      <%- include('../partials/field', { name: 'notes', label: 'Notes', type: 'textarea', value: old.notes, cls: 'sm:col-span-2' }) %>
+      <div class="flex gap-2 sm:col-span-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save</button><a href="<%= record ? base + '/' + record.id : base %>" class="btn-secondary">Cancel</a></div>
+    </form>
+  </div>
+</div>

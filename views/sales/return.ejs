@@ -1,0 +1,20 @@
+<div class="no-print mb-4 flex gap-2"><button type="button" class="btn-primary" data-print><i data-lucide="printer" class="h-4 w-4"></i>Print credit memo</button><a class="btn-secondary" href="/sales/<%= r.sales_order_id %>">Open order</a>
+  <% if (Number(r.credited_to_customer) > 0 && can('payments.disburse')) { %><a class="btn-secondary" href="/payments/refund?customer_id=<%= r.customer_id %>"><i data-lucide="banknote" class="h-4 w-4"></i>Refund customer credit</a><% } %></div>
+<div class="card mx-auto max-w-3xl p-8 text-sm">
+  <div class="flex items-start justify-between border-b border-stone-300 pb-4">
+    <div><div class="text-lg font-semibold"><%= companyName %></div><div class="text-xs font-semibold uppercase tracking-wide">Sales return / credit memo</div></div>
+    <div class="text-right"><div class="font-mono text-base font-semibold"><%= r.return_no %></div><div><%= fmt.date(r.return_date) %></div></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 py-4">
+    <div><div class="text-xs uppercase text-stone-500">Customer</div><div class="font-medium"><%= r.customer_name %> (<%= r.customer_code %>)</div></div>
+    <div><div class="text-xs uppercase text-stone-500">Against</div><div>Order <%= r.so_no %> · Invoice <%= r.invoice_no %></div><div>Reason: <%= r.reason %></div></div>
+  </div>
+  <table class="table"><thead><tr><th>Item</th><th>Condition</th><th>Return lot</th><th class="num">Quantity</th><th class="num">Credit</th></tr></thead><tbody>
+    <% items.forEach(function (i) { %><tr><td><%= i.sku %> — <%= i.name %></td><td><%= fmt.label(i.item_condition) %></td><td class="font-mono text-xs"><%= i.batch_no %></td><td class="num"><%= fmt.qty(i.quantity_base) %> <%= i.uom %></td><td class="num"><%= fmt.peso(i.credit_amount) %></td></tr><% }) %>
+  </tbody><tfoot>
+    <tr><td colspan="4" class="text-right">Total credit</td><td class="num"><%= fmt.peso(r.credit_amount) %></td></tr>
+    <tr><td colspan="4" class="text-right">Applied to invoice balance</td><td class="num"><%= fmt.peso(r.applied_to_invoice) %></td></tr>
+    <tr><td colspan="4" class="text-right">Added to customer credit</td><td class="num"><%= fmt.peso(r.credited_to_customer) %></td></tr>
+  </tfoot></table>
+  <p class="mt-4 text-xs text-stone-500">Processed by <%= r.created_by_name %>. The original invoice and delivery are preserved; this memo is the linked adjustment.</p>
+</div>

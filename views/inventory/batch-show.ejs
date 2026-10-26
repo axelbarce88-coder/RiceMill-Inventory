@@ -1,0 +1,27 @@
+<%- include('../partials/page-header', { heading: 'Lot ' + b.batch_no, subtitle: b.sku + ' · ' + b.product_name }) %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Lot details</h2></div>
+    <dl class="dl card-body !grid-cols-1">
+      <div><dt>Source</dt><dd><%= fmt.label(b.source_type) %> <span class="font-mono"><%= b.source_ref || '' %></span></dd></div>
+      <div><dt>Supplier</dt><dd><%= b.supplier_name || '—' %></dd></div>
+      <div><dt>Received / produced</dt><dd><%= fmt.date(b.received_date) %></dd></div>
+      <div><dt>Moisture at intake</dt><dd><%= b.moisture_pct ? fmt.pct(b.moisture_pct) : '—' %></dd></div>
+      <div><dt>Quality grade</dt><dd><%= b.quality_grade || '—' %></dd></div>
+      <div><dt>Inspection date</dt><dd><%= fmt.date(b.inspection_date) %></dd></div>
+      <div><dt>Expiry</dt><dd><%= fmt.date(b.expiry_date) %></dd></div>
+      <div><dt>Lot unit cost</dt><dd><%= fmt.peso(b.unit_cost) %> / <%= b.uom.toLowerCase() %></dd></div>
+    </dl>
+    <div class="border-t border-stone-200 p-4 text-sm dark:border-stone-800">
+      <p class="font-medium">Current balances</p>
+      <% b.balances.forEach(function (x) { %><p><%= x.code %>: <%= fmt.qty(x.quantity) %> <%= b.uom %></p><% }) %>
+      <% if (!b.balances.length) { %><p class="text-stone-500">Fully consumed.</p><% } %>
+    </div>
+  </div>
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Lot history (traceability)</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Type</th><th>Reference</th><th>Wh</th><th class="num">Quantity</th><th>By</th></tr></thead><tbody>
+      <% b.movements.forEach(function (m) { %><tr><td class="text-xs"><%= fmt.datetime(m.created_at, tz) %></td><td><%= fmt.label(m.movement_type) %></td><td class="font-mono text-xs"><%= m.reference_no || '' %></td><td><%= m.warehouse_code %></td><td class="num <%= Number(m.quantity) < 0 ? 'text-red-700' : 'text-brand-700' %>"><%= Number(m.quantity) > 0 ? '+' : '' %><%= fmt.qty(m.quantity) %></td><td class="text-xs"><%= m.user_name || '' %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+</div>

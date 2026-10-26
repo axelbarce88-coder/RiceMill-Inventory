@@ -1,0 +1,19 @@
+<div class="no-print mb-4 flex gap-2"><button type="button" class="btn-primary" data-print><i data-lucide="printer" class="h-4 w-4"></i>Print</button><a class="btn-secondary" href="/purchasing/<%= po.id %>">Back</a></div>
+<div class="card mx-auto max-w-3xl p-8">
+  <div class="flex items-start justify-between border-b border-stone-200 pb-4">
+    <div><div class="text-lg font-semibold"><%= companyName %></div><div class="text-xs text-stone-500">PURCHASE ORDER</div></div>
+    <div class="text-right text-sm"><div class="font-mono font-semibold"><%= po.po_no %></div><div>Date: <%= fmt.date(po.order_date) %></div><div>Status: <%= fmt.label(po.status) %></div></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 py-4 text-sm">
+    <div><div class="text-xs uppercase text-stone-500">Supplier</div><div class="font-medium"><%= po.supplier_name %></div><div><%= po.supplier_address || '' %></div><div><%= po.supplier_phone || '' %></div></div>
+    <div><div class="text-xs uppercase text-stone-500">Deliver to</div><div class="font-medium"><%= po.warehouse_name %></div><div>Expected: <%= fmt.date(po.expected_date) %></div></div>
+  </div>
+  <table class="table"><thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Price / kg</th><th class="num">Amount</th></tr></thead><tbody>
+    <% po.items.forEach(function (i) { %><tr><td><%= i.product_name %></td><td class="num"><%= fmt.weight(i.quantity_kg) %></td><td class="num"><%= fmt.peso(i.price_per_kg) %></td><td class="num"><%= fmt.peso(i.line_total) %></td></tr><% }) %>
+  </tbody><tfoot><tr><td colspan="3" class="text-right">Estimated total</td><td class="num"><%= fmt.peso(po.estimated_total) %></td></tr></tfoot></table>
+  <p class="mt-4 text-xs text-stone-500">Final payable is computed from accepted net weight after moisture/impurity deductions at receiving. <%= po.notes || '' %></p>
+  <div class="mt-12 grid grid-cols-2 gap-8 text-center text-xs">
+    <div class="border-t border-stone-400 pt-1">Prepared by: <%= po.created_by_name %></div>
+    <div class="border-t border-stone-400 pt-1">Approved by: <%= po.approved_by_name || '' %></div>
+  </div>
+</div>

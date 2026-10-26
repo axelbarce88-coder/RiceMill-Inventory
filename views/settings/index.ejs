@@ -1,0 +1,56 @@
+<%- include('../partials/page-header', { heading: 'Settings', subtitle: 'Business rules, numbering and security configuration. Changes are audited.', actions: [{ label: 'Master data', href: '/settings/master-data', icon: 'database', kind: 'secondary' }] }) %>
+<div class="flex flex-col gap-6 lg:flex-row">
+  <nav class="no-print lg:w-60" aria-label="Settings sections">
+    <ul class="flex gap-1 overflow-x-auto lg:flex-col">
+      <% categories.forEach(function (c) { %>
+        <li><a href="/settings?tab=<%= c %>" class="block whitespace-nowrap rounded-lg px-3 py-2 text-sm <%= c === active ? 'bg-brand-700 text-white' : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800' %>" <% if (c === active) { %>aria-current="page"<% } %>><%= labels[c] %></a></li>
+      <% }) %>
+    </ul>
+  </nav>
+  <div class="min-w-0 flex-1 space-y-6">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title"><%= labels[active] %></h2></div>
+      <div class="card-body">
+        <%- include('../partials/form-errors') %>
+        <% if (active === 'email') { %>
+          <div class="<%= smtpConfigured ? 'alert-success' : 'alert-info' %> mb-4"><i data-lucide="mail" class="mt-0.5 h-4 w-4 shrink-0"></i><span><%= smtpConfigured ? 'SMTP is configured through environment variables.' : 'SMTP is not configured. Set SMTP_HOST and related variables in .env to enable e-mail. Core features work without it.' %></span></div>
+        <% } %>
+        <% if (active === 'tax') { %>
+          <div class="alert-warning mb-4"><i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Tax treatment depends on your BIR registration and product type. Confirm with your accountant before enabling.</span></div>
+        <% } %>
+        <form method="post" action="/settings/<%= active %>" class="grid gap-5 md:grid-cols-2">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% groups[active].forEach(function (s) { if (s.setting_key === 'company.logo') return;
+               var val = old && old[s.setting_key] !== undefined ? old[s.setting_key] : s.setting_value; var dis = canManage ? {} : { disabled: 'disabled' }; %>
+            <% if (s.value_type === 'boolean') { %>
+              <div class="md:col-span-2"><%- include('../partials/field', { name: s.setting_key, id: 's_' + s.setting_key.replace(/\W/g, '_'), label: s.label, type: 'checkbox', value: String(val) === 'true' || val === 'on', attrs: dis }) %><% if (s.description) { %><p class="help ml-6"><%= s.description %></p><% } %></div>
+            <% } else if (s.value_type === 'enum') { %>
+              <%- include('../partials/field', { name: s.setting_key, id: 's_' + s.setting_key.replace(/\W/g, '_'), label: s.label, type: 'select', value: val, placeholder: false, options: s.options.split(',').map(function (o) { return [o, fmt.label(o)]; }), help: s.description, cls: 'md:col-span-2', attrs: dis }) %>
+            <% } else if (s.value_type === 'text') { %>
+              <%- include('../partials/field', { name: s.setting_key, id: 's_' + s.setting_key.replace(/\W/g, '_'), label: s.label, type: 'textarea', value: val, help: s.description, cls: 'md:col-span-2', attrs: Object.assign({ maxlength: 2000 }, dis) }) %>
+            <% } else { %>
+              <%- include('../partials/field', { name: s.setting_key, id: 's_' + s.setting_key.replace(/\W/g, '_'), label: s.label, type: s.value_type === 'number' ? 'decimal' : 'text', value: val, help: s.description, attrs: dis }) %>
+            <% } %>
+          <% }) %>
+          <% if (canManage) { %><div class="md:col-span-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save <%= labels[active].toLowerCase() %></button></div><% } %>
+        </form>
+      </div>
+    </div>
+    <% if (active === 'company') { %>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Company logo</h2></div>
+        <div class="card-body flex flex-wrap items-center gap-6">
+          <% if (hasLogo) { %><img src="/branding/logo" alt="Current logo" class="h-20 w-20 rounded-lg border border-stone-200 bg-white object-contain p-2"><% } else { %><p class="text-sm text-stone-500">No logo uploaded.</p><% } %>
+          <% if (canManage) { %>
+            <form method="post" action="/settings/logo?_csrf=<%= encodeURIComponent(csrfToken) %>" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+              <label class="sr-only" for="logo">Logo image</label>
+              <input id="logo" type="file" name="logo" accept=".png,.jpg,.jpeg,.webp" required class="text-sm">
+              <button class="btn-secondary"><i data-lucide="upload" class="h-4 w-4"></i>Upload</button>
+            </form>
+            <% if (hasLogo) { %><%- include('../partials/action', { action: '/settings/logo/remove', label: 'Remove logo', kind: 'secondary', confirm: 'Remove the company logo?' }) %><% } %>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</div>

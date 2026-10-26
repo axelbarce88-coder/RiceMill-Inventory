@@ -1,0 +1,39 @@
+<% var typeCol = kind + '_type'; var manage = can(kind === 'supplier' ? 'suppliers.manage' : 'customers.manage'); %>
+<%- include('../partials/page-header', { heading: title, subtitle: kind === 'supplier' ? 'Farmers, traders and cooperatives supplying palay, plus supplies vendors.' : 'Retail, wholesale and institutional rice buyers.',
+  actions: [manage ? { label: 'New ' + label.toLowerCase(), href: base + '/new', icon: 'plus' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Code, name, contact or phone"></div>
+    <div><label class="label" for="type">Type</label>
+      <select id="type" name="type" class="input" data-autosubmit><option value="">All types</option>
+        <% types.forEach(function (t) { %><option value="<%= t %>" <%= query.type === t ? 'selected' : '' %>><%= fmt.label(t) %></option><% }) %></select></div>
+    <div><label class="label" for="archived">Show</label>
+      <select id="archived" name="archived" class="input" data-autosubmit><option value="">Active records</option><option value="1" <%= query.archived === '1' ? 'selected' : '' %>>Archived</option></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr>
+        <%- include('../partials/th', { key: 'code', label: 'Code', pg: pg, base: base }) %>
+        <%- include('../partials/th', { key: 'name', label: 'Name', pg: pg, base: base }) %>
+        <th>Type</th><th>Contact</th><th>Terms</th><th>Status</th>
+        <%- include('../partials/th', { key: 'balance', label: kind === 'supplier' ? 'Payable' : 'Receivable', pg: pg, base: base, cls: 'num' }) %>
+      </tr></thead>
+      <tbody>
+        <% rows.forEach(function (p) { %>
+          <tr>
+            <td class="font-mono text-xs"><%= p.code %></td>
+            <td><a class="link" href="<%= base %>/<%= p.id %>"><%= p.name %></a></td>
+            <td><%= fmt.label(p[typeCol]) %></td>
+            <td class="text-xs"><%= p.contact_person || '' %><div class="text-stone-500"><%= p.phone || '' %></div></td>
+            <td><%= Number(p.payment_terms_days) ? p.payment_terms_days + ' days' : 'Cash' %></td>
+            <td><%- include('../partials/badge', { status: p.archived_at ? 'ARCHIVED' : p.status }) %></td>
+            <td class="num"><%= fmt.peso(p.balance) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No ' + title.toLowerCase() + ' found.', icon: kind === 'supplier' ? 'truck' : 'users', action: manage ? { label: 'New ' + label.toLowerCase(), href: base + '/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: base }) %>
+</div>

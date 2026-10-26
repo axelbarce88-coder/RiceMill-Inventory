@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= title %> · <%= companyName %></title>
+  <link rel="stylesheet" href="/public/css/app.css">
+  <link rel="icon" href="/public/images/favicon.svg" type="image/svg+xml">
+  <script src="/public/js/theme-init.js"></script>
+</head>
+<body class="h-full">
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 btn-primary">Skip to content</a>
+  <div class="flex min-h-full">
+    <%- include('../partials/sidebar') %>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <%- include('../partials/topbar') %>
+      <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8" tabindex="-1">
+        <%- include('../partials/flash') %>
+        <%- body %>
+      </main>
+      <footer class="no-print px-4 py-4 text-xs text-stone-500 sm:px-6 lg:px-8">RiceMill Pro · All amounts in PHP (₱) · Times shown in <%= tz %></footer>
+    </div>
+  </div>
+  <%- include('../partials/confirm-dialog') %>
+  <script src="/public/vendor/lucide.min.js"></script>
+  <script src="/public/js/app.js"></script>
+  <% if (locals.scripts) { scripts.forEach(function (s) { %><script src="<%= s %>"></script><% }) } %>
+</body>
+</html>

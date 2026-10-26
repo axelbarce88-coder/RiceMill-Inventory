@@ -1,0 +1,40 @@
+<% var open = count.status === 'COUNTING'; var editable = open && can('inventory.count'); %>
+<%- include('../partials/page-header', { heading: 'Stock count ' + count.count_no, subtitle: count.warehouse_code + ' — ' + count.warehouse_name + ' · ' + fmt.date(count.count_date), actions: [{ label: 'Print count sheet', print: true }] }) %>
+<div class="mb-4 flex flex-wrap items-center gap-3"><%- include('../partials/badge', { status: count.status }) %>
+  <span class="text-sm text-stone-500">Created by <%= count.created_by_name %><%= count.posted_at ? ' · posted by ' + count.posted_by_name + ' on ' + fmt.datetime(count.posted_at, tz) : '' %></span></div>
+<%- include('../partials/form-errors') %>
+<form method="post" action="/inventory/counts/<%= count.id %>">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card">
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Product</th><th>Lot</th><th class="num">System qty (at sheet creation)</th><th class="num">Counted</th><% if (!open) { %><th class="num">Ledger at posting</th><th class="num">Variance</th><th class="num">Value</th><% } %></tr></thead>
+        <tbody>
+          <% count.items.forEach(function (i) { var key = 'counted_' + i.id; var val = locals.old && old[key] !== undefined ? old[key] : (i.counted_qty === null ? '' : fmt.qty(i.counted_qty).replace(/,/g, '')); %>
+            <tr>
+              <td><%= i.sku %><div class="text-xs text-stone-500"><%= i.name %></div></td>
+              <td class="font-mono text-xs"><%= i.batch_no %></td>
+              <td class="num"><%= fmt.qty(i.system_qty) %> <%= i.uom %></td>
+              <td class="num">
+                <% if (editable) { %><label class="sr-only" for="<%= key %>">Counted quantity for <%= i.sku %> <%= i.batch_no %></label><input id="<%= key %>" name="<%= key %>" value="<%= val %>" class="input input-sm ml-auto w-32 text-right <%= errors[key] ? 'input-error' : '' %>" inputmode="decimal"><% } else { %><%= i.counted_qty === null ? '—' : fmt.qty(i.counted_qty) %><% } %>
+              </td>
+              <% if (!open) { %><td class="num"><%= i.posted_system_qty === null ? '—' : fmt.qty(i.posted_system_qty) %></td>
+                <td class="num <%= Number(i.variance_qty) < 0 ? 'text-red-700' : Number(i.variance_qty) > 0 ? 'text-brand-700' : '' %>"><%= i.variance_qty === null ? '—' : fmt.qty(i.variance_qty) %></td>
+                <td class="num"><%= i.variance_qty === null ? '—' : fmt.peso(Number(i.variance_qty) * Number(i.unit_cost)) %></td><% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <% if (editable) { %><div class="no-print border-t border-stone-200 p-4 dark:border-stone-800"><button class="btn-secondary"><i data-lucide="save" class="h-4 w-4"></i>Save counted quantities</button></div><% } %>
+  </div>
+</form>
+<% if (open) { %>
+  <div class="no-print mt-6 flex flex-wrap gap-4">
+    <% if (can('inventory.count.post')) { %>
+      <%- include('../partials/action', { action: '/inventory/counts/' + count.id + '/post', label: 'Post variances', icon: 'check-check', reason: 'Reconciliation remarks', confirm: 'Post this count? Variances against the current ledger balance become stock movements. Save counted quantities first.' }) %>
+    <% } %>
+    <% if (can('inventory.count')) { %><%- include('../partials/action', { action: '/inventory/counts/' + count.id + '/cancel', label: 'Cancel count', kind: 'secondary', reason: 'Cancellation reason', confirm: 'Cancel this count sheet?' }) %><% } %>
+  </div>
+  <p class="help mt-2">Variance = counted − ledger quantity at the moment of posting, so receipts or sales during the count are respected.</p>
+<% } %>

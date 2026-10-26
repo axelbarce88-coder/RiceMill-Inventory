@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', { heading: 'Palay receiving', subtitle: 'Weighbridge readings, moisture and impurity deductions, inspection and acceptance.', actions: [can('receiving.create') ? { label: 'Receive delivery', href: '/receiving/new', icon: 'truck' } : null] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Receipt no., supplier, plate no., delivery ref"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option>
+      <% ['DRAFT', 'CONFIRMED', 'CANCELLED'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'no', label: 'Receipt', pg: pg, base: '/receiving' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/receiving' }) %><th>Supplier</th><th>PO</th><th>Vehicle</th>
+        <th class="num">Net</th><th class="num">Deductions</th><%- include('../partials/th', { key: 'accepted', label: 'Accepted', pg: pg, base: '/receiving', cls: 'num' }) %><%- include('../partials/th', { key: 'amount', label: 'Amount', pg: pg, base: '/receiving', cls: 'num' }) %><th>Status</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (g) { %>
+          <tr><td><a class="link font-mono text-xs" href="/receiving/<%= g.id %>"><%= g.receipt_no %></a></td><td><%= fmt.date(g.receipt_date) %></td><td><%= g.supplier_name %></td><td class="font-mono text-xs"><%= g.po_no || '—' %></td><td class="text-xs"><%= g.vehicle_plate || '' %></td>
+            <td class="num"><%= fmt.qty(g.total_net_kg) %></td><td class="num"><%= fmt.qty(Number(g.total_deduction_kg) + Number(g.total_rejected_kg)) %></td><td class="num"><%= fmt.kg(g.total_accepted_kg) %></td><td class="num"><%= fmt.peso(g.total_amount) %></td><td><%- include('../partials/badge', { status: g.status }) %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No receipts recorded.', icon: 'truck', action: can('receiving.create') ? { label: 'Receive delivery', href: '/receiving/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/receiving' }) %>
+</div>

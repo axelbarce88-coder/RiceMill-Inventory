@@ -1,0 +1,17 @@
+<%- include('../partials/page-header', { heading: 'Failed sign-in monitoring', subtitle: 'Most recent 200 failed attempts. Repeated failures temporarily lock the account.' }) %>
+<div class="card">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>When</th><th>Username tried</th><th>Reason</th><th>IP address</th><th>Device</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (r) { %>
+          <tr><td><%= fmt.datetime(r.created_at, tz) %></td>
+            <td class="font-mono text-xs"><% if (r.user_id) { %><a class="link" href="/users/<%= r.user_id %>"><%= r.username_attempted %></a><% } else { %><%= r.username_attempted %><% } %></td>
+            <td><span class="badge-red"><%= fmt.label(r.failure_reason) %></span></td>
+            <td class="font-mono text-xs"><%= r.ip_address || '—' %></td><td class="max-w-xs truncate text-xs text-stone-500"><%= r.user_agent || '—' %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No failed sign-in attempts recorded.', icon: 'shield-check' }) %><% } %>
+  </div>
+</div>

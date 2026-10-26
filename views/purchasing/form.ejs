@@ -1,0 +1,43 @@
+<%- include('../partials/page-header', { heading: po ? 'Edit ' + po.po_no : 'New purchase order', subtitle: 'Prices are per kilogram of palay as agreed with the supplier. Final amounts are computed at receiving from accepted weight.' }) %>
+<% var items = (old.items && old.items.length) ? old.items : [{}]; %>
+<form method="post" action="<%= po ? '/purchasing/' + po.id : '/purchasing' %>" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/form-errors') %>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%- include('../partials/field', { name: 'supplier_id', label: 'Supplier', type: 'select', value: old.supplier_id, required: true, cls: 'lg:col-span-2', options: supplierOptions.map(function (s) { return [s.id, s.code + ' — ' + s.name]; }) }) %>
+    <%- include('../partials/field', { name: 'warehouse_id', label: 'Deliver to', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+    <div></div>
+    <%- include('../partials/field', { name: 'order_date', label: 'Order date', type: 'date', value: old.order_date, required: true }) %>
+    <%- include('../partials/field', { name: 'expected_date', label: 'Expected delivery', type: 'date', value: old.expected_date }) %>
+    <%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes, cls: 'sm:col-span-2' }) %>
+  </div></div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Lines</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add line</button></div>
+    <div class="card-body space-y-2" data-lines data-calc="po" data-next-index="<%= items.length %>">
+      <% items.forEach(function (it, i) { %>
+        <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+          <div class="sm:col-span-5"><label class="label" for="pp_<%= i %>">Product / palay variety</label><select id="pp_<%= i %>" name="items[<%= i %>][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: it.product_id, priceField: 'purchase_cost' }) %></select>
+            <% if (errors['items.' + i + '.product_id']) { %><p class="field-error"><%= errors['items.' + i + '.product_id'] %></p><% } %></div>
+          <div class="sm:col-span-2"><label class="label" for="pq_<%= i %>">Expected kg</label><input id="pq_<%= i %>" name="items[<%= i %>][quantity_kg]" value="<%= fmt.plain(it.quantity_kg) %>" class="input text-right" inputmode="decimal" data-f="quantity_kg" required>
+            <% if (errors['items.' + i + '.quantity_kg']) { %><p class="field-error"><%= errors['items.' + i + '.quantity_kg'] %></p><% } %></div>
+          <div class="sm:col-span-2"><label class="label" for="pr_<%= i %>">Price / kg (₱)</label><input id="pr_<%= i %>" name="items[<%= i %>][price_per_kg]" value="<%= it.price_per_kg || '' %>" class="input text-right" inputmode="decimal" data-f="price_per_kg" required>
+            <% if (errors['items.' + i + '.price_per_kg']) { %><p class="field-error"><%= errors['items.' + i + '.price_per_kg'] %></p><% } %></div>
+          <div class="sm:col-span-2 text-right"><span class="label">Line total</span><span class="block py-2 font-medium tabular-nums" data-line-total>₱0.00</span></div>
+          <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+          <input type="hidden" name="items[<%= i %>][notes]" value="<%= it.notes || '' %>">
+        </div>
+      <% }) %>
+    </div>
+    <template data-line-template>
+      <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+        <div class="sm:col-span-5"><label class="label" for="pp___i__">Product / palay variety</label><select id="pp___i__" name="items[__i__][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: '', priceField: 'purchase_cost' }) %></select></div>
+        <div class="sm:col-span-2"><label class="label" for="pq___i__">Expected kg</label><input id="pq___i__" name="items[__i__][quantity_kg]" class="input text-right" inputmode="decimal" data-f="quantity_kg" required></div>
+        <div class="sm:col-span-2"><label class="label" for="pr___i__">Price / kg (₱)</label><input id="pr___i__" name="items[__i__][price_per_kg]" class="input text-right" inputmode="decimal" data-f="price_per_kg" required></div>
+        <div class="sm:col-span-2 text-right"><span class="label">Line total</span><span class="block py-2 font-medium tabular-nums" data-line-total>₱0.00</span></div>
+        <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+      </div>
+    </template>
+    <div class="flex justify-end border-t border-stone-200 px-5 py-3 text-sm dark:border-stone-800">Estimated total:&nbsp;<span class="font-semibold tabular-nums" data-lines-total>₱0.00</span></div>
+  </div>
+  <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save draft</button><a href="<%= po ? '/purchasing/' + po.id : '/purchasing' %>" class="btn-secondary">Cancel</a></div>
+</form>

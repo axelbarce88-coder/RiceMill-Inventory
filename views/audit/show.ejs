@@ -1,0 +1,17 @@
+<%- include('../partials/page-header', { heading: 'Audit entry #' + entry.id, subtitle: entry.action }) %>
+<div class="card mb-6">
+  <dl class="dl card-body">
+    <div><dt>When</dt><dd><%= fmt.datetime(entry.created_at, tz) %></dd></div>
+    <div><dt>User</dt><dd><%= entry.username || 'system' %><%= entry.user_id ? ' (#' + entry.user_id + ')' : '' %></dd></div>
+    <div><dt>Action</dt><dd class="font-mono text-xs"><%= entry.action %></dd></div>
+    <div><dt>Entity</dt><dd><%= entry.entity_type ? fmt.label(entry.entity_type) + ' #' + (entry.entity_id || '') : '—' %></dd></div>
+    <div><dt>IP address</dt><dd class="font-mono text-xs"><%= entry.ip_address || '—' %></dd></div>
+    <div><dt>Request ID</dt><dd class="font-mono text-xs"><%= entry.request_id || '—' %></dd></div>
+    <div><dt>Reason</dt><dd><%= entry.reason || '—' %></dd></div>
+    <div><dt>Approved by</dt><dd><%= entry.approver_name || '—' %></dd></div>
+  </dl>
+</div>
+<div class="grid gap-6 lg:grid-cols-2">
+  <div class="card"><div class="card-header"><h2 class="card-title">Before</h2></div><pre class="overflow-x-auto p-5 text-xs"><%= before || '—' %></pre></div>
+  <div class="card"><div class="card-header"><h2 class="card-title">After</h2></div><pre class="overflow-x-auto p-5 text-xs"><%= after || '—' %></pre></div>
+</div>

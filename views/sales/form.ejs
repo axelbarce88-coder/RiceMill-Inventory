@@ -1,0 +1,31 @@
+<% var isQuote = old.as_quotation === true || old.as_quotation === 'on'; var items = (old.items && old.items.length) ? old.items : [{ uom_code: 'SACK' }]; %>
+<%- include('../partials/page-header', { heading: so ? 'Edit ' + so.so_no : (isQuote ? 'New quotation' : 'New sales order'), subtitle: 'Saved as a draft. Confirming reserves stock and issues the invoice.' }) %>
+<form method="post" action="<%= so ? '/sales/' + so.id : '/sales' %>" class="space-y-6">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/form-errors') %>
+  <div class="card"><div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <%- include('../partials/field', { name: 'customer_id', label: 'Customer', type: 'select', value: old.customer_id, required: true, cls: 'lg:col-span-2', options: customerOptions.map(function (c) { return [c.id, c.code + ' — ' + c.name + (c.credit_limit ? ' (limit ₱' + fmt.number(c.credit_limit, 0) + ')' : '')]; }) }) %>
+    <%- include('../partials/field', { name: 'warehouse_id', label: 'Ship from', type: 'select', value: old.warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+    <%- include('../partials/field', { name: 'sale_type', label: 'Sale type', type: 'select', value: old.sale_type, placeholder: false, options: [['CASH', 'Cash (due on delivery)'], ['CREDIT', 'Credit (customer terms)']] }) %>
+    <%- include('../partials/field', { name: 'order_date', label: 'Order date', type: 'date', value: old.order_date, required: true }) %>
+    <%- include('../partials/field', { name: 'required_date', label: 'Required by', type: 'date', value: old.required_date }) %>
+    <%- include('../partials/field', { name: 'delivery_address', label: 'Delivery address', value: old.delivery_address, cls: 'sm:col-span-2' }) %>
+    <% if (!so) { %><%- include('../partials/field', { name: 'as_quotation', label: 'Save as quotation (no stock reservation)', type: 'checkbox', value: isQuote, cls: 'sm:col-span-2 lg:col-span-4' }) %><% } %>
+  </div></div>
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Lines</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add line</button></div>
+    <%- include('_lines', { items: items }) %>
+    <div class="grid gap-3 border-t border-stone-200 p-5 sm:grid-cols-2 dark:border-stone-800">
+      <div class="space-y-3">
+        <div><label class="label" for="delivery_charge">Delivery charge (₱)</label><input id="delivery_charge" name="delivery_charge" value="<%= old.delivery_charge || '0' %>" class="input w-40 text-right" inputmode="decimal" data-f-delivery></div>
+        <%- include('../partials/field', { name: 'notes', label: 'Notes', type: 'textarea', value: old.notes }) %>
+      </div>
+      <dl class="space-y-1 self-end text-right text-sm">
+        <div>Lines: <span class="font-medium tabular-nums" data-lines-total>₱0.00</span></div>
+        <div class="text-base">Total before tax: <span class="font-semibold tabular-nums" data-grand-total>₱0.00</span></div>
+        <div class="text-xs text-stone-500"><%= taxEnabled ? 'Tax of ' + taxRate + '% is added on save.' : 'Sales tax is disabled in settings.' %></div>
+      </dl>
+    </div>
+  </div>
+  <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save <%= isQuote ? 'quotation' : 'draft' %></button><a href="<%= so ? '/sales/' + so.id : '/sales' %>" class="btn-secondary">Cancel</a></div>
+</form>

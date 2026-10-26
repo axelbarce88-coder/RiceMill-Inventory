@@ -1,0 +1,55 @@
+<%- include('../partials/page-header', { heading: 'Receiving ' + gr.receipt_no, subtitle: gr.supplier_name + ' · ' + fmt.date(gr.receipt_date), actions: [
+  { label: 'Printable receipt', href: '/receiving/' + gr.id + '/print', icon: 'printer', kind: 'secondary' },
+  gr.status === 'DRAFT' && can('receiving.create') ? { label: 'Edit', href: '/receiving/' + gr.id + '/edit', icon: 'pencil', kind: 'secondary' } : null ] }) %>
+<div class="mb-6 flex flex-wrap items-center gap-3">
+  <%- include('../partials/badge', { status: gr.status }) %>
+  <% if (gr.status === 'DRAFT') { %>
+    <% if (can('receiving.confirm')) { %><%- include('../partials/action', { action: '/receiving/' + gr.id + '/confirm', label: 'Confirm receipt', icon: 'check-check', confirm: 'Confirm ' + gr.receipt_no + '? Accepted palay is added to inventory and a supplier bill of ' + fmt.peso(gr.total_amount) + ' is created. Deductions are recalculated with the current rules.' }) %><% } %>
+    <% if (can('receiving.create')) { %><%- include('../partials/action', { action: '/receiving/' + gr.id + '/cancel', label: 'Cancel draft', kind: 'secondary', reason: 'Reason', confirm: 'Cancel this draft receipt?' }) %><% } %>
+  <% } %>
+  <% if (gr.status === 'CANCELLED') { %><span class="text-sm text-stone-500">Reason: <%= gr.cancelled_reason %></span><% } %>
+</div>
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+  <div class="stat"><div class="stat-label">Gross</div><div class="stat-value"><%= fmt.qty(gr.total_gross_kg) %> kg</div></div>
+  <div class="stat"><div class="stat-label">Net (gross − tare)</div><div class="stat-value"><%= fmt.qty(gr.total_net_kg) %> kg</div></div>
+  <div class="stat"><div class="stat-label">Quality deductions</div><div class="stat-value text-gold-600"><%= fmt.qty(gr.total_deduction_kg) %> kg</div></div>
+  <div class="stat"><div class="stat-label">Accepted</div><div class="stat-value text-brand-700"><%= fmt.weight(gr.total_accepted_kg) %></div><div class="stat-hint">Rejected <%= fmt.qty(gr.total_rejected_kg) %> kg</div></div>
+  <div class="stat"><div class="stat-label">Payable amount</div><div class="stat-value"><%= fmt.peso(gr.total_amount) %></div><% if (gr.bill_id) { %><div class="stat-hint"><a class="link" href="/finance/payables/<%= gr.bill_id %>"><%= gr.bill_no %></a> due <%= fmt.date(gr.bill_due) %></div><% } %></div>
+</div>
+<div class="card mb-6">
+  <div class="card-header"><h2 class="card-title">Calculation breakdown</h2><% if (gr.rules) { %><span class="text-xs text-stone-500">Rules: MC std <%= gr.rules.moistureStandard %>% <%= fmt.label(gr.rules.moistureMethod) %> ×<%= gr.rules.moistureFactor %> · impurity allowance <%= gr.rules.impurityAllowance %>% <%= fmt.label(gr.rules.impurityMethod) %></span><% } %></div>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Product</th><th class="num">Sacks</th><th class="num">Gross</th><th class="num">Tare</th><th class="num">Net</th><th class="num">MC %</th><th class="num">Moisture ded.</th><th class="num">Imp. %</th><th class="num">Impurity ded.</th><th class="num">Rejected</th><th class="num">Accepted</th><th class="num">Price/kg</th><th class="num">Amount</th></tr></thead>
+    <tbody>
+      <% gr.items.forEach(function (i) { %>
+        <tr><td><%= i.sku %><div class="text-xs text-stone-500"><%= i.variety_name || i.product_name %><%= i.batch_no ? ' · lot ' + i.batch_no : '' %></div></td>
+          <td class="num"><%= i.sacks === null ? '—' : i.sacks %></td><td class="num"><%= fmt.qty(i.gross_kg) %></td><td class="num"><%= fmt.qty(i.tare_kg) %></td><td class="num"><%= fmt.qty(i.net_kg) %></td>
+          <td class="num"><%= i.moisture_pct ? fmt.number(i.moisture_pct, 1) : '—' %></td><td class="num">−<%= fmt.qty(i.moisture_deduction_kg) %></td>
+          <td class="num"><%= i.impurity_pct ? fmt.number(i.impurity_pct, 1) : '—' %></td><td class="num">−<%= fmt.qty(i.impurity_deduction_kg) %></td>
+          <td class="num" title="<%= i.rejection_reason || '' %>">−<%= fmt.qty(i.rejected_kg) %></td><td class="num font-semibold"><%= fmt.qty(i.accepted_kg) %></td><td class="num"><%= fmt.peso(i.price_per_kg) %></td><td class="num"><%= fmt.peso(i.amount) %></td></tr>
+      <% }) %>
+    </tbody>
+    <tfoot><tr class="border-t border-stone-200 dark:border-stone-700"><td colspan="10" class="text-right">Total accepted / payable</td><td class="num"><%= fmt.qty(gr.total_accepted_kg) %></td><td></td><td class="num"><%= fmt.peso(gr.total_amount) %></td></tr></tfoot>
+  </table></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Quality inspection</h2></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Result</th><th>Grain quality</th><th class="num">Damaged</th><th class="num">Discolored</th><th class="num">Immature</th><th>Inspector</th><th>Remarks</th></tr></thead><tbody>
+      <% gr.items.forEach(function (i) { %><tr><td><%= i.sku %></td><td><%= i.inspection_result ? '' : 'Not inspected' %><% if (i.inspection_result) { %><%- include('../partials/badge', { status: i.inspection_result }) %><% } %></td><td><%= i.grain_quality || '—' %></td><td class="num"><%= fmt.pct(i.damaged_pct, 1) %></td><td class="num"><%= fmt.pct(i.discolored_pct, 1) %></td><td class="num"><%= fmt.pct(i.immature_pct, 1) %></td><td class="text-xs"><%= i.inspector_name || '' %></td><td class="whitespace-normal text-xs"><%= i.inspection_remarks || '' %><%= i.rejection_reason ? ' Rejected: ' + i.rejection_reason : '' %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+  <div class="space-y-6">
+    <div class="card"><div class="card-header"><h2 class="card-title">Delivery</h2></div>
+      <dl class="dl card-body !grid-cols-1">
+        <div><dt>Supplier</dt><dd><a class="link" href="/suppliers/<%= gr.supplier_id %>"><%= gr.supplier_code %> — <%= gr.supplier_name %></a></dd></div>
+        <div><dt>Purchase order</dt><dd><% if (gr.purchase_order_id) { %><a class="link" href="/purchasing/<%= gr.purchase_order_id %>"><%= gr.po_no %></a><% } else { %>Spot purchase<% } %></dd></div>
+        <div><dt>Warehouse</dt><dd><%= gr.warehouse_code %> — <%= gr.warehouse_name %></dd></div>
+        <div><dt>Vehicle / driver</dt><dd><%= gr.vehicle_plate || '—' %> · <%= gr.driver_name || '—' %></dd></div>
+        <div><dt>Delivery ref.</dt><dd><%= gr.delivery_ref || '—' %></dd></div>
+        <div><dt>Recorded by</dt><dd><%= gr.created_by_name %></dd></div>
+        <div><dt>Confirmed by</dt><dd><%= gr.confirmed_by_name ? gr.confirmed_by_name + ' · ' + fmt.datetime(gr.confirmed_at, tz) : '—' %></dd></div>
+      </dl></div>
+    <%- include('../partials/attachments', { files: files, uploadAction: '/receiving/' + gr.id + '/attachments', canUpload: can('receiving.create') }) %>
+  </div>
+</div>

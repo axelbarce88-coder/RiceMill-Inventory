@@ -1,0 +1,26 @@
+<%- include('../partials/page-header', { heading: 'Search', subtitle: q ? 'Results for “' + q + '” in the records you are allowed to view.' : 'Search products, customers, suppliers and document numbers.' }) %>
+<form method="get" action="/search" class="mb-6 flex max-w-xl gap-2" role="search">
+  <label for="search-page-q" class="sr-only">Search</label>
+  <input id="search-page-q" name="q" value="<%= q %>" maxlength="100" class="input" placeholder="e.g. PO-2026, Dinorado, Juan Dela Cruz" data-focus-on-load>
+  <button class="btn-primary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+</form>
+<% if (q && q.length < 2) { %>
+  <div class="card"><%- include('../partials/empty', { message: 'Type at least 2 characters.', icon: 'search' }) %></div>
+<% } else if (q && !results.length) { %>
+  <div class="card"><%- include('../partials/empty', { message: 'Nothing matched “' + q + '”.', icon: 'search-x' }) %></div>
+<% } %>
+<div class="grid gap-6 lg:grid-cols-2">
+  <% results.forEach(function (s) { %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title flex items-center gap-2"><i data-lucide="<%= s.icon %>" class="h-4 w-4 text-brand-700"></i><%= s.label %></h2></div>
+      <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+        <% s.rows.forEach(function (r) { %>
+          <li><a href="<%= r.href %>" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm hover:bg-stone-50 dark:hover:bg-stone-800/60">
+            <span class="min-w-0"><span class="font-mono text-xs text-stone-500"><%= r.code %></span> <span class="truncate font-medium"><%= r.title %></span><% if (r.doc_date) { %><span class="block text-xs text-stone-500"><%= fmt.date(r.doc_date) %></span><% } %></span>
+            <% if (r.status) { %><%- include('../partials/badge', { status: r.status }) %><% } %>
+          </a></li>
+        <% }) %>
+      </ul>
+    </div>
+  <% }) %>
+</div>

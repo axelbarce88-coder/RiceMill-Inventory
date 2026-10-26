@@ -1,0 +1,60 @@
+<%- include('../partials/page-header', { heading: 'Master data', subtitle: 'Warehouses, locations, varieties, production lines and categories.' }) %>
+<div class="mb-4 flex flex-wrap gap-1">
+  <% Object.keys(defs).forEach(function (k) { %>
+    <a href="/settings/master-data?type=<%= k %>" class="rounded-lg px-3 py-1.5 text-sm <%= k === type ? 'bg-brand-700 text-white' : 'bg-white text-stone-600 ring-1 ring-stone-200 hover:bg-stone-50 dark:bg-stone-900 dark:text-stone-300 dark:ring-stone-700' %>"><%= defs[k].title %></a>
+  <% }) %>
+</div>
+<div class="grid gap-6 xl:grid-cols-3">
+  <div class="card xl:col-span-2">
+    <div class="card-header"><h2 class="card-title"><%= def.title %></h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><% def.fields.forEach(function (f) { %><th><%= f[1] %></th><% }) %><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach(function (r) { %>
+            <tr>
+              <% def.fields.forEach(function (f) { var val = r[f[0]]; %>
+                <td><% if (f[2] === 'checkbox') { %><%= Number(val) ? 'Yes' : 'No' %><% } else if (f[2] === 'warehouse') { var w = warehouses.find(function (x) { return Number(x.id) === Number(val); }); %><%= w ? w.code : '' %><% } else if (Array.isArray(f[2])) { %><%= fmt.label(val) %><% } else { %><%= val === null ? '' : val %><% } %></td>
+              <% }) %>
+              <td class="text-right"><% if (can('settings.manage')) { %><a class="btn-secondary btn-sm" href="/settings/master-data?type=<%= type %>&edit=<%= r.id %>">Edit</a><% } %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No records yet.' }) %><% } %>
+    </div>
+  </div>
+  <% if (can('settings.manage')) { %>
+    <div class="card">
+      <div class="card-header"><h2 class="card-title"><%= editing ? 'Edit record' : 'Add record' %></h2></div>
+      <div class="card-body">
+        <%- include('../partials/form-errors') %>
+        <form method="post" action="/settings/master-data/<%= type %>" class="space-y-4">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <% if (editing) { %><input type="hidden" name="id" value="<%= editing.id %>"><% } %>
+          <% def.fields.forEach(function (f) { var val = old[f[0]]; %>
+            <% if (f[2] === 'checkbox') { %>
+              <%- include('../partials/field', { name: f[0], label: f[1], type: 'checkbox', value: val === 'on' || Number(val) === 1 || val === true }) %>
+            <% } else if (f[2] === 'warehouse') { %>
+              <%- include('../partials/field', { name: f[0], label: f[1], type: 'select', value: val, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+            <% } else if (Array.isArray(f[2])) { %>
+              <%- include('../partials/field', { name: f[0], label: f[1], type: 'select', value: val, required: true, options: f[2].map(function (o) { return [o, fmt.label(o)]; }) }) %>
+            <% } else { %>
+              <%- include('../partials/field', { name: f[0], label: f[1], type: f[2] === 'decimal' ? 'decimal' : 'text', value: val, required: ['code', 'name'].indexOf(f[0]) !== -1 }) %>
+            <% } %>
+          <% }) %>
+          <div class="flex gap-2"><button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save</button><% if (editing) { %><a class="btn-secondary" href="/settings/master-data?type=<%= type %>">Cancel</a><% } %></div>
+        </form>
+      </div>
+    </div>
+  <% } %>
+</div>
+<div class="card mt-6">
+  <div class="card-header"><h2 class="card-title">Units of measure &amp; conversion rules</h2></div>
+  <div class="card-body text-sm">
+    <ul class="list-disc space-y-1 pl-5">
+      <% units.forEach(function (u) { %><li><span class="font-mono"><%= u.code %></span> — <%= u.name %><%= u.to_base_factor ? ' = ' + fmt.qty(u.to_base_factor) + (u.dimension === 'WEIGHT' ? ' kg' : ' pc') : ' (weight defined per product)' %></li><% }) %>
+    </ul>
+    <p class="help mt-3">Inventory is stored in kilograms for weight products and pieces for count products. Sack weight is set on each product (e.g. 50 kg, 25 kg, 10 kg), so different pack sizes never share a conversion.</p>
+  </div>
+</div>

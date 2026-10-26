@@ -1,0 +1,26 @@
+<%- include('../partials/page-header', { heading: 'Sales orders', subtitle: 'Quotation → Draft → Confirmed → Packed → Delivered → Completed.', actions: [
+  can('sales.create') ? { label: 'New quotation', href: '/sales/new?quote=1', icon: 'file-text', kind: 'secondary' } : null,
+  can('sales.create') && can('payments.receive') ? { label: 'Cash sale', href: '/sales/quick', icon: 'banknote', kind: 'gold' } : null,
+  can('sales.create') ? { label: 'New order', href: '/sales/new', icon: 'plus' } : null ] }) %>
+<div class="card">
+  <form method="get" class="flex flex-wrap items-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <div class="min-w-48 flex-1"><label class="label" for="q">Search</label><input id="q" name="q" value="<%= pg.q %>" class="input" placeholder="Order no. or customer"></div>
+    <div><label class="label" for="status">Status</label><select id="status" name="status" class="input" data-autosubmit><option value="">All</option><option value="PENDING_DELIVERY" <%= query.status === 'PENDING_DELIVERY' ? 'selected' : '' %>>Pending delivery</option>
+      <% ['QUOTATION', 'DRAFT', 'CONFIRMED', 'PACKED', 'PARTIALLY_DELIVERED', 'DELIVERED', 'COMPLETED', 'CANCELLED'].forEach(function (s) { %><option value="<%= s %>" <%= query.status === s ? 'selected' : '' %>><%= fmt.label(s) %></option><% }) %></select></div>
+    <button class="btn-secondary"><i data-lucide="search" class="h-4 w-4"></i>Search</button>
+  </form>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><%- include('../partials/th', { key: 'no', label: 'Order', pg: pg, base: '/sales' }) %><%- include('../partials/th', { key: 'date', label: 'Date', pg: pg, base: '/sales' }) %><th>Customer</th><th>Type</th><th>Invoice</th>
+        <%- include('../partials/th', { key: 'total', label: 'Total', pg: pg, base: '/sales', cls: 'num' }) %><th class="num">Balance</th><th>Status</th></tr></thead>
+      <tbody>
+        <% rows.forEach(function (o) { %>
+          <tr><td><a class="link font-mono text-xs" href="/sales/<%= o.id %>"><%= o.so_no %></a></td><td><%= fmt.date(o.order_date) %></td><td><%= o.customer_name %></td><td><%= fmt.label(o.sale_type) %></td>
+            <td class="font-mono text-xs"><%= o.invoice_no || '—' %></td><td class="num"><%= fmt.peso(o.grand_total) %></td><td class="num"><%= o.invoice_no && o.invoice_status !== 'VOID' ? fmt.peso(o.balance) : '—' %></td><td><%- include('../partials/badge', { status: o.status }) %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %><%- include('../partials/empty', { message: 'No sales orders found.', icon: 'receipt', action: can('sales.create') ? { label: 'New order', href: '/sales/new' } : null }) %><% } %>
+  </div>
+  <%- include('../partials/pagination', { pg: pg, base: '/sales' }) %>
+</div>

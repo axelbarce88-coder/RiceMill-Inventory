@@ -1,0 +1,10 @@
+<%- include('../partials/page-header', { heading: 'Transfer ' + t.transfer_no, subtitle: fmt.date(t.transfer_date) + ' · ' + t.from_name + ' → ' + t.to_name, actions: [{ label: 'Print', print: true }] }) %>
+<div class="card">
+  <dl class="dl card-body border-b border-stone-200 dark:border-stone-800">
+    <div><dt>From</dt><dd><%= t.from_name %></dd></div><div><dt>To</dt><dd><%= t.to_name %></dd></div><div><dt>Posted by</dt><dd><%= t.user_name %> · <%= fmt.datetime(t.created_at, tz) %></dd></div>
+    <div class="sm:col-span-3"><dt>Notes</dt><dd><%= t.notes || '—' %></dd></div>
+  </dl>
+  <div class="table-wrap"><table class="table"><thead><tr><th>Product</th><th>Lot</th><th class="num">Quantity</th></tr></thead><tbody>
+    <% t.items.forEach(function (i) { %><tr><td><%= i.sku %> — <%= i.name %></td><td class="font-mono text-xs"><%= i.batch_no %></td><td class="num"><%= fmt.qty(i.quantity) %> <%= i.uom %></td></tr><% }) %>
+  </tbody></table></div>
+</div>

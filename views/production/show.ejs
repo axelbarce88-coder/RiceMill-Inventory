@@ -1,0 +1,139 @@
+<% var s = b.status; var outs = (old.outputs && old.outputs.length) ? old.outputs : [{ output_type: 'MAIN' }];
+   var prodOpts = function (sel, type) { return outputProducts.filter(function (p) { return type === 'MAIN' ? p.category_class === 'FINISHED_GOOD' : true; }).map(function (p) { return '<option value="' + p.id + '"' + (String(sel) === String(p.id) ? ' selected' : '') + '>' + fmt.esc(p.sku) + ' — ' + fmt.esc(p.name) + '</option>'; }).join(''); }; %>
+<%- include('../partials/page-header', { heading: 'Batch ' + b.batch_no, subtitle: fmt.date(b.production_date) + ' · ' + fmt.label(b.shift) + ' shift' + (b.line_name ? ' · ' + b.line_name : '') + (b.variety_name ? ' · ' + b.variety_name : ''), actions: [
+  { label: 'Batch report', href: '/production/' + b.id + '/print', icon: 'printer', kind: 'secondary' },
+  ['SCHEDULED', 'IN_PROGRESS'].indexOf(s) !== -1 && can('production.manage') ? { label: 'Edit inputs', href: '/production/' + b.id + '/edit', icon: 'pencil', kind: 'secondary' } : null ] }) %>
+
+<ol class="no-print mb-6 flex flex-wrap items-center gap-2 text-xs" aria-label="Workflow">
+  <% ['SCHEDULED', 'IN_PROGRESS', 'QUALITY_INSPECTION', 'COMPLETED', 'CLOSED'].forEach(function (st, i, arr) { var reached = arr.indexOf(s) >= i; %>
+    <li class="flex items-center gap-2"><span class="rounded-full px-2.5 py-1 font-medium <%= st === s ? 'bg-brand-700 text-white' : reached ? 'bg-brand-100 text-brand-800 dark:bg-brand-900 dark:text-brand-200' : 'bg-stone-100 text-stone-500 dark:bg-stone-800' %>"><%= fmt.label(st) %></span><% if (i < arr.length - 1) { %><i data-lucide="chevron-right" class="h-3 w-3 text-stone-400"></i><% } %></li>
+  <% }) %>
+  <% if (s === 'CANCELLED') { %><li><span class="badge-red">Cancelled: <%= b.cancel_reason %></span></li><% } %>
+</ol>
+
+<% if (Number(b.review_required) && ['IN_PROGRESS', 'QUALITY_INSPECTION'].indexOf(s) !== -1) { %>
+  <div class="<%= b.reviewed_by ? 'alert-info' : 'alert-warning' %> mb-6"><i data-lucide="alert-triangle" class="mt-0.5 h-4 w-4 shrink-0"></i>
+    <span>Unexplained loss of <strong><%= fmt.qty(b.unexplained_loss_kg) %> kg (<%= fmt.pct(b.unexplained_loss_pct) %>)</strong> exceeds the tolerance of <%= tolerance %>%.
+      <%= b.reviewed_by ? 'Reviewed by ' + b.reviewed_by_name + ': ' + b.review_notes : 'A manager review is required before completion.' %></span></div>
+<% } %>
+<%- include('../partials/form-errors') %>
+
+<div class="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+  <div class="stat"><div class="stat-label">Palay input</div><div class="stat-value"><%= fmt.qty(b.total_input_kg) %> kg</div><div class="stat-hint">MC <%= b.input_moisture_pct ? fmt.pct(b.input_moisture_pct, 1) : '—' %></div></div>
+  <div class="stat"><div class="stat-label">Milled rice (main)</div><div class="stat-value"><%= fmt.qty(b.total_main_output_kg) %> kg</div><div class="stat-hint">Yield <%= b.yield_pct !== null ? fmt.pct(b.yield_pct) : '—' %></div></div>
+  <div class="stat"><div class="stat-label">By-products incl. brokens</div><div class="stat-value"><%= fmt.qty(b.total_byproduct_kg) %> kg</div><div class="stat-hint">Recovery <%= b.milled_recovery_pct !== null ? fmt.pct(b.milled_recovery_pct) : '—' %> (all rice)</div></div>
+  <div class="stat"><div class="stat-label">Measured waste</div><div class="stat-value"><%= fmt.qty(b.total_waste_kg) %> kg</div></div>
+  <div class="stat"><div class="stat-label">Moisture loss</div><div class="stat-value"><%= fmt.qty(b.moisture_loss_kg) %> kg</div><div class="stat-hint">Out MC <%= b.output_moisture_pct ? fmt.pct(b.output_moisture_pct, 1) : '—' %></div></div>
+  <div class="stat"><div class="stat-label">Unexplained loss</div><div class="stat-value <%= Number(b.review_required) ? 'text-red-700' : '' %>"><%= fmt.qty(b.unexplained_loss_kg) %> kg</div><div class="stat-hint"><%= fmt.pct(b.unexplained_loss_pct) %> of input · tolerance <%= tolerance %>%</div></div>
+</div>
+
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="space-y-6 lg:col-span-2">
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Palay inputs</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Lot</th><th>Product</th><th class="num">Lot MC</th><th class="num">Quantity</th><th class="num">Unit cost</th><th class="num">Cost</th></tr></thead><tbody>
+        <% b.inputs.forEach(function (i) { %><tr><td class="font-mono text-xs"><a class="link" href="/inventory/batches/<%= i.inventory_batch_id %>"><%= i.batch_no %></a></td><td><%= i.sku %></td><td class="num"><%= i.lot_moisture ? fmt.pct(i.lot_moisture, 1) : '—' %></td><td class="num"><%= fmt.qty(i.quantity_kg) %> kg</td><td class="num"><%= i.unit_cost ? fmt.peso(i.unit_cost) : '—' %></td><td class="num"><%= i.total_cost ? fmt.peso(i.total_cost) : '—' %></td></tr><% }) %>
+      </tbody></table></div>
+    </div>
+
+    <% if (s === 'IN_PROGRESS' && can('production.manage')) { %>
+      <form method="post" action="/production/<%= b.id %>/outputs" class="card">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="card-header"><h2 class="card-title">Record measured outputs</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add output</button></div>
+        <div class="card-body space-y-2" data-lines data-calc="none" data-next-index="<%= outs.length %>">
+          <% outs.forEach(function (o, i) { %>
+            <div class="grid items-end gap-2 sm:grid-cols-12" data-line>
+              <div class="sm:col-span-2"><label class="label" for="ot_<%= i %>">Type</label><select id="ot_<%= i %>" name="outputs[<%= i %>][output_type]" class="input">
+                <% [['MAIN', 'Milled rice'], ['BROKEN', 'Broken rice'], ['BY_PRODUCT', 'By-product'], ['WASTE', 'Waste / sweepings']].forEach(function (t) { %><option value="<%= t[0] %>" <%= o.output_type === t[0] ? 'selected' : '' %>><%= t[1] %></option><% }) %></select></div>
+              <div class="sm:col-span-5"><label class="label" for="op_<%= i %>">Product (not needed for waste)</label><select id="op_<%= i %>" name="outputs[<%= i %>][product_id]" class="input"><option value="">—</option><%- prodOpts(o.product_id, null) %></select>
+                <% if (errors['outputs.' + i + '.product_id']) { %><p class="field-error"><%= errors['outputs.' + i + '.product_id'] %></p><% } %></div>
+              <div class="sm:col-span-2"><label class="label" for="oq_<%= i %>">kg</label><input id="oq_<%= i %>" name="outputs[<%= i %>][quantity_kg]" value="<%= fmt.plain(o.quantity_kg) %>" class="input text-right" inputmode="decimal">
+                <% if (errors['outputs.' + i + '.quantity_kg']) { %><p class="field-error"><%= errors['outputs.' + i + '.quantity_kg'] %></p><% } %></div>
+              <div class="sm:col-span-2"><label class="label" for="os_<%= i %>">Sacks</label><input id="os_<%= i %>" name="outputs[<%= i %>][sacks]" value="<%= o.sacks || '' %>" class="input text-right" inputmode="numeric"></div>
+              <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+            </div>
+          <% }) %>
+        </div>
+        <template data-line-template>
+          <div class="grid items-end gap-2 sm:grid-cols-12" data-line>
+            <div class="sm:col-span-2"><label class="label" for="ot___i__">Type</label><select id="ot___i__" name="outputs[__i__][output_type]" class="input"><option value="MAIN">Milled rice</option><option value="BROKEN">Broken rice</option><option value="BY_PRODUCT" selected>By-product</option><option value="WASTE">Waste / sweepings</option></select></div>
+            <div class="sm:col-span-5"><label class="label" for="op___i__">Product</label><select id="op___i__" name="outputs[__i__][product_id]" class="input"><option value="">—</option><%- prodOpts('', null) %></select></div>
+            <div class="sm:col-span-2"><label class="label" for="oq___i__">kg</label><input id="oq___i__" name="outputs[__i__][quantity_kg]" class="input text-right" inputmode="decimal"></div>
+            <div class="sm:col-span-2"><label class="label" for="os___i__">Sacks</label><input id="os___i__" name="outputs[__i__][sacks]" class="input text-right" inputmode="numeric"></div>
+            <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+          </div>
+        </template>
+        <div class="flex flex-wrap items-end gap-4 border-t border-stone-200 p-4 dark:border-stone-800">
+          <div><label class="label" for="output_moisture_pct">Output (milled rice) moisture %</label><input id="output_moisture_pct" name="output_moisture_pct" value="<%= fmt.plain(old.output_moisture_pct) %>" class="input w-40 text-right" inputmode="decimal"></div>
+          <button class="btn-primary"><i data-lucide="save" class="h-4 w-4"></i>Save outputs &amp; recalculate</button>
+          <p class="help w-full">Leave rows blank to ignore them. Weigh every output; differences become unexplained loss.</p>
+        </div>
+      </form>
+    <% } else { %>
+      <div class="card">
+        <div class="card-header"><h2 class="card-title">Outputs</h2></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Product</th><th>Lot</th><th class="num">Quantity</th><th class="num">% of input</th><th class="num">Unit cost</th><th class="num">Allocated cost</th></tr></thead><tbody>
+          <% b.outputs.forEach(function (o) { %><tr><td><%= fmt.label(o.output_type) %></td><td><%= o.sku ? o.sku + ' — ' + o.product_name : (o.description || 'Waste') %></td><td class="font-mono text-xs"><% if (o.inventory_batch_id) { %><a class="link" href="/inventory/batches/<%= o.inventory_batch_id %>"><%= o.batch_no %></a><% } %></td>
+            <td class="num"><%= fmt.qty(o.quantity_kg) %> kg<%= o.sacks ? ' (' + o.sacks + ' sacks)' : '' %></td><td class="num"><%= Number(b.total_input_kg) ? fmt.pct(Number(o.quantity_kg) / Number(b.total_input_kg) * 100, 1) : '—' %></td>
+            <td class="num"><%= o.unit_cost ? fmt.peso(o.unit_cost) : '—' %></td><td class="num"><%= o.total_cost ? fmt.peso(o.total_cost) : '—' %></td></tr><% }) %>
+        </tbody></table><% if (!b.outputs.length) { %><p class="p-4 text-sm text-stone-500">Outputs are recorded once the batch is in progress.</p><% } %></div>
+      </div>
+    <% } %>
+
+    <div class="card">
+      <div class="card-header"><h2 class="card-title">Quality-control results</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>When</th><th>Result</th><th class="num">MC %</th><th class="num">Brokens %</th><th class="num">Whiteness</th><th class="num">Foreign matter %</th><th>By</th><th>Remarks</th></tr></thead><tbody>
+        <% b.checks.forEach(function (q) { %><tr><td class="text-xs"><%= fmt.datetime(q.checked_at, tz) %></td><td><%- include('../partials/badge', { status: q.result }) %></td><td class="num"><%= q.moisture_pct ? fmt.number(q.moisture_pct, 1) : '—' %></td><td class="num"><%= q.broken_pct ? fmt.number(q.broken_pct, 1) : '—' %></td><td class="num"><%= q.whiteness ? fmt.number(q.whiteness, 1) : '—' %></td><td class="num"><%= q.foreign_matter_pct ? fmt.number(q.foreign_matter_pct, 2) : '—' %></td><td class="text-xs"><%= q.checked_by_name %></td><td class="whitespace-normal text-xs"><%= q.remarks || '' %></td></tr><% }) %>
+      </tbody></table><% if (!b.checks.length) { %><p class="p-4 text-sm text-stone-500">No quality checks recorded yet.</p><% } %></div>
+      <% if (s === 'QUALITY_INSPECTION' && can('production.inspect')) { %>
+        <form method="post" action="/production/<%= b.id %>/quality" class="grid gap-3 border-t border-stone-200 p-4 sm:grid-cols-6 dark:border-stone-800">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+          <div><label class="label" for="qc_result">Result</label><select id="qc_result" name="result" class="input" required><option value="PASSED">Passed</option><option value="CONDITIONAL">Conditional</option><option value="FAILED">Failed</option></select></div>
+          <div><label class="label" for="qc_mc">MC %</label><input id="qc_mc" name="moisture_pct" class="input text-right" inputmode="decimal"></div>
+          <div><label class="label" for="qc_br">Brokens %</label><input id="qc_br" name="broken_pct" class="input text-right" inputmode="decimal"></div>
+          <div><label class="label" for="qc_wh">Whiteness</label><input id="qc_wh" name="whiteness" class="input text-right" inputmode="decimal"></div>
+          <div><label class="label" for="qc_fm">Foreign matter %</label><input id="qc_fm" name="foreign_matter_pct" class="input text-right" inputmode="decimal"></div>
+          <div><label class="label" for="qc_rm">Remarks</label><input id="qc_rm" name="remarks" class="input"></div>
+          <div class="sm:col-span-6"><button class="btn-secondary"><i data-lucide="clipboard-check" class="h-4 w-4"></i>Record quality check</button></div>
+        </form>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="space-y-6">
+    <div class="card no-print">
+      <div class="card-header"><h2 class="card-title">Actions</h2><%- include('../partials/badge', { status: s }) %></div>
+      <div class="card-body flex flex-col items-start gap-3">
+        <% if (s === 'SCHEDULED' && can('production.manage')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/start', label: 'Start milling', icon: 'play' }) %><% } %>
+        <% if (s === 'IN_PROGRESS' && can('production.manage')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/inspection', label: 'Send to quality inspection', icon: 'clipboard-check', confirm: 'Send to inspection? Save the outputs first.' }) %><% } %>
+        <% if (s === 'QUALITY_INSPECTION') { %>
+          <% if (Number(b.review_required) && !b.reviewed_by && can('production.review')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/review', label: 'Record manager review', icon: 'shield-check', kind: 'gold', reason: 'Explanation of the loss' }) %><% } %>
+          <% if (can('production.complete')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/complete', label: 'Complete batch', icon: 'check-check', confirm: 'Complete ' + b.batch_no + '? Palay inputs are consumed and outputs posted to inventory in one transaction. This cannot be repeated.' }) %><% } %>
+          <% if (can('production.inspect')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/return', label: 'Return to production', kind: 'secondary', reason: 'Reason' }) %><% } %>
+        <% } %>
+        <% if (s === 'COMPLETED' && can('production.close')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/close', label: 'Close batch', icon: 'lock', kind: 'secondary', confirm: 'Close this batch?' }) %><% } %>
+        <% if (['SCHEDULED', 'IN_PROGRESS', 'QUALITY_INSPECTION'].indexOf(s) !== -1 && can('production.close')) { %><%- include('../partials/action', { action: '/production/' + b.id + '/cancel', label: 'Cancel batch', kind: 'danger', reason: 'Cancellation reason', confirm: 'Cancel this batch? No stock has moved yet.' }) %><% } %>
+        <% if (['COMPLETED', 'CLOSED', 'CANCELLED'].indexOf(s) !== -1) { %><p class="text-sm text-stone-500">No further actions. Completed batches are preserved with their movement history.</p><% } %>
+      </div>
+    </div>
+    <% if (['COMPLETED', 'CLOSED'].indexOf(s) !== -1) { %>
+      <div class="card"><div class="card-header"><h2 class="card-title">Batch costing</h2></div>
+        <dl class="dl card-body !grid-cols-1">
+          <div><dt>Palay consumed (weighted avg.)</dt><dd><%= fmt.peso(b.input_cost) %></dd></div>
+          <div><dt>Milling conversion cost</dt><dd><%= fmt.peso(b.conversion_cost) %></dd></div>
+          <div><dt>Total batch cost</dt><dd class="font-semibold"><%= fmt.peso(b.total_cost) %></dd></div>
+          <div><dt>By-product value credited</dt><dd>−<%= fmt.peso(b.byproduct_credit) %></dd></div>
+          <div><dt>Cost per kg of milled rice</dt><dd><%= Number(b.total_main_output_kg) ? fmt.peso((Number(b.total_cost) - Number(b.byproduct_credit)) / Number(b.total_main_output_kg)) : '—' %></dd></div>
+        </dl></div>
+    <% } %>
+    <div class="card"><div class="card-header"><h2 class="card-title">Details</h2></div>
+      <dl class="dl card-body !grid-cols-1">
+        <div><dt>Operator</dt><dd><%= b.operator_name || '—' %></dd></div>
+        <div><dt>Warehouses</dt><dd>In: <%= b.input_wh %> · Out: <%= b.output_wh %></dd></div>
+        <div><dt>Started</dt><dd><%= fmt.datetime(b.started_at, tz) %></dd></div>
+        <div><dt>Completed</dt><dd><%= b.completed_at ? fmt.datetime(b.completed_at, tz) + ' by ' + b.completed_by_name : '—' %></dd></div>
+        <div><dt>Notes</dt><dd class="whitespace-pre-line"><%= b.notes || '—' %></dd></div>
+      </dl></div>
+    <%- include('../partials/attachments', { files: files, uploadAction: '/production/' + b.id + '/attachments', canUpload: can('production.manage') }) %>
+  </div>
+</div>

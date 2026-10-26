@@ -1,0 +1,17 @@
+<%# Date range filter. params: r ({range, from, to}), base, extra (optional html-less hidden fields object) %>
+<form method="get" action="<%= base %>" class="no-print flex flex-wrap items-end gap-2" data-range-form>
+  <% if (locals.extra) { Object.keys(extra).forEach(function (k) { if (extra[k]) { %><input type="hidden" name="<%= k %>" value="<%= extra[k] %>"><% } }) } %>
+  <div>
+    <label class="label" for="range">Period</label>
+    <select id="range" name="range" class="input w-auto" data-range-select>
+      <% [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year'], ['custom', 'Custom range']].forEach(function (o) { %>
+        <option value="<%= o[0] %>" <%= r.range === o[0] ? 'selected' : '' %>><%= o[1] %></option>
+      <% }) %>
+    </select>
+  </div>
+  <div data-range-custom <% if (r.range !== 'custom') { %>hidden<% } %> class="flex flex-wrap items-end gap-2">
+    <div><label class="label" for="from">From</label><input id="from" type="date" name="from" value="<%= r.from %>" class="input"></div>
+    <div><label class="label" for="to">To</label><input id="to" type="date" name="to" value="<%= r.to %>" class="input"></div>
+  </div>
+  <button class="btn-secondary"><i data-lucide="filter" class="h-4 w-4"></i>Apply</button>
+</form>

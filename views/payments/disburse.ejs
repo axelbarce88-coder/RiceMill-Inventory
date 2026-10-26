@@ -1,0 +1,23 @@
+<%- include('../partials/page-header', { heading: 'Pay supplier', subtitle: 'Supplier payments are allocated to open bills; the amount must match the allocations (or leave allocations blank to settle oldest-due first).', actions: [can('payments.disburse') ? { label: 'New manual bill', href: '/finance/payables/new' + (supplier ? '?supplier_id=' + supplier.id : ''), icon: 'plus', kind: 'secondary' } : null] }) %>
+<form method="get" action="/payments/disburse" class="card mb-6 flex flex-wrap items-end gap-2 p-4">
+  <div class="min-w-64 flex-1"><label class="label" for="pick_supplier">Supplier</label>
+    <select id="pick_supplier" name="supplier_id" class="input" data-autosubmit><option value="">— Select supplier —</option>
+      <% supplierOptions.forEach(function (s) { %><option value="<%= s.id %>" <%= supplier && Number(supplier.id) === Number(s.id) ? 'selected' : '' %>><%= s.code %> — <%= s.name %></option><% }) %></select></div>
+  <button class="btn-secondary">Load open bills</button>
+</form>
+<% if (supplier) { %>
+  <form method="post" action="/payments/disburse" class="space-y-6" data-confirm="Record this supplier payment?">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="_idem" value="<%= old._idem || newIdemKey() %>">
+    <input type="hidden" name="supplier_id" value="<%= supplier.id %>">
+    <%- include('../partials/form-errors') %>
+    <div class="card"><div class="card-header"><h2 class="card-title"><%= supplier.name %></h2></div>
+      <div class="card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-4"><%- include('_method-fields', { allowCredit: false }) %></div></div>
+    <div class="card"><div class="card-header"><h2 class="card-title">Open bills</h2></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Bill</th><th>Date</th><th>Due</th><th class="num">Amount</th><th class="num">Balance</th><th class="num">Pay (₱)</th></tr></thead><tbody>
+        <% bills.forEach(function (b) { var key = 'bill_' + b.id; %><tr><td class="font-mono text-xs"><a class="link" href="/finance/payables/<%= b.id %>"><%= b.bill_no %></a></td><td><%= fmt.date(b.bill_date) %></td><td><%= fmt.date(b.due_date) %></td><td class="num"><%= fmt.peso(b.amount) %></td><td class="num"><%= fmt.peso(b.balance) %></td>
+          <td class="num"><label class="sr-only" for="<%= key %>">Payment for <%= b.bill_no %></label><input id="<%= key %>" name="<%= key %>" value="<%= old[key] || '' %>" class="input input-sm ml-auto w-32 text-right <%= errors[key] ? 'input-error' : '' %>" inputmode="decimal"></td></tr><% }) %>
+      </tbody></table><% if (!bills.length) { %><p class="p-4 text-sm text-stone-500">This supplier has no open bills.</p><% } %></div></div>
+    <% if (bills.length) { %><div class="flex gap-2"><button class="btn-primary"><i data-lucide="check" class="h-4 w-4"></i>Record payment</button><a href="/payments" class="btn-secondary">Cancel</a></div><% } %>
+  </form>
+<% } %>

@@ -1,0 +1,34 @@
+<%- include('../partials/page-header', { heading: 'My account', actions: [{ label: 'Change password', href: '/account/password', icon: 'key-round', kind: 'secondary' }] }) %>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Profile</h2></div>
+    <dl class="dl card-body !grid-cols-1">
+      <div><dt>Name</dt><dd><%= currentUser.full_name %></dd></div>
+      <div><dt>Username</dt><dd class="font-mono"><%= currentUser.username %></dd></div>
+      <div><dt>E-mail</dt><dd><%= currentUser.email || '—' %></dd></div>
+      <div><dt>Roles</dt><dd><%= currentUser.roles.map(function (r) { return r.name; }).join(', ') || '—' %></dd></div>
+      <div><dt>Last sign-in</dt><dd><%= fmt.datetime(currentUser.last_login_at, tz) %></dd></div>
+      <div><dt>Password changed</dt><dd><%= fmt.datetime(currentUser.password_changed_at, tz) %></dd></div>
+    </dl>
+  </div>
+  <div class="card lg:col-span-2">
+    <div class="card-header"><h2 class="card-title">Recent sign-in activity</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>When</th><th>Result</th><th>IP address</th><th>Device</th></tr></thead>
+        <tbody>
+          <% history.forEach(function (h) { %>
+            <tr>
+              <td><%= fmt.datetime(h.created_at, tz) %></td>
+              <td><% if (Number(h.success)) { %><span class="badge-green">Success</span><% } else { %><span class="badge-red">Failed<%= h.failure_reason ? ' · ' + fmt.label(h.failure_reason) : '' %></span><% } %></td>
+              <td class="font-mono text-xs"><%= h.ip_address || '—' %></td>
+              <td class="max-w-xs truncate text-xs text-stone-500" title="<%= h.user_agent %>"><%= h.user_agent || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+      <% if (!history.length) { %><%- include('../partials/empty', { message: 'No sign-in activity recorded yet.' }) %><% } %>
+    </div>
+  </div>
+</div>
+<p class="mt-4 text-xs text-stone-500">Your permissions: <%= Array.from(currentUser.permissions).sort().join(', ') %></p>

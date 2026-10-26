@@ -1,0 +1,33 @@
+<%- include('../partials/page-header', { heading: 'Notifications', subtitle: 'Open alerts for conditions you are responsible for. An alert disappears automatically once its condition is resolved (stock replenished, approval decided, balance paid).' }) %>
+<div class="card">
+  <div class="no-print flex flex-wrap items-center justify-end gap-2 border-b border-stone-200 p-4 dark:border-stone-800">
+    <% if (can('settings.manage')) { %>
+      <form method="post" action="/notifications/scan"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn-secondary btn-sm"><i data-lucide="refresh-cw" class="h-4 w-4"></i>Re-check now</button></form>
+    <% } %>
+    <form method="post" action="/notifications/read-all"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn-secondary btn-sm"><i data-lucide="check-check" class="h-4 w-4"></i>Mark all read</button></form>
+  </div>
+  <ul class="divide-y divide-stone-100 dark:divide-stone-800">
+    <% items.forEach(function (n) { var read = Number(n.is_read); %>
+      <li>
+        <a href="/notifications/<%= n.id %>/open" class="flex items-start gap-3 px-4 py-3 hover:bg-stone-50 dark:hover:bg-stone-800/60 <%= read ? 'opacity-70' : '' %>">
+          <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full <%= n.severity === 'CRITICAL' ? 'bg-red-100 text-red-700' : n.severity === 'WARNING' ? 'bg-gold-100 text-gold-700' : 'bg-brand-50 text-brand-700' %>">
+            <i data-lucide="<%= n.severity === 'CRITICAL' ? 'octagon-alert' : n.severity === 'WARNING' ? 'alert-triangle' : 'info' %>" class="h-4 w-4"></i>
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium"><%= n.title %></span><%- include('../partials/badge', { status: n.severity }) %><% if (!read) { %><span class="badge-blue">New</span><% } %></span>
+            <span class="mt-0.5 block text-sm text-stone-600 dark:text-stone-300"><%= n.message %></span>
+            <span class="mt-1 block text-xs text-stone-400"><%= fmt.label(n.type) %> · <%= fmt.datetime(n.created_at, tz) %></span>
+          </span>
+          <i data-lucide="chevron-right" class="mt-2 h-4 w-4 shrink-0 text-stone-400"></i>
+        </a>
+        <% if (['SECURITY', 'PRODUCTION_LOSS'].indexOf(n.type) !== -1) { %>
+          <form method="post" action="/notifications/<%= n.id %>/dismiss" class="no-print px-4 pb-3" data-confirm="Dismiss this alert? Do this after you have handled it.">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn-secondary btn-sm ml-11"><i data-lucide="check" class="h-4 w-4"></i>Dismiss</button>
+          </form>
+        <% } %>
+      </li>
+    <% }) %>
+  </ul>
+  <% if (!items.length) { %><%- include('../partials/empty', { message: "You're all caught up. There are no open alerts.", icon: 'bell-off' }) %><% } %>
+</div>

@@ -1,0 +1,25 @@
+<% var isAR = kind === 'AR'; %>
+<%- include('../partials/page-header', { heading: isAR ? 'Accounts receivable' : 'Accounts payable', subtitle: 'Open balances aged by due date as of ' + fmt.date(asOf) + '.', actions: [
+  isAR && can('payments.receive') ? { label: 'Receive payment', href: '/payments/receive', icon: 'arrow-down-left' } : null,
+  !isAR && can('payments.disburse') ? { label: 'New bill', href: '/finance/payables/new', icon: 'plus', kind: 'secondary' } : null,
+  !isAR && can('payments.disburse') ? { label: 'Pay supplier', href: '/payments/disburse', icon: 'arrow-up-right' } : null,
+  can('reports.export') ? { label: 'Export', href: '/reports/' + (isAR ? 'ar-aging' : 'ap-aging') + '?as_of=' + asOf, icon: 'download', kind: 'secondary' } : null ] }) %>
+<form method="get" class="no-print mb-4 flex items-end gap-2"><div><label class="label" for="as_of">As of</label><input id="as_of" type="date" name="as_of" value="<%= asOf %>" class="input"></div><button class="btn-secondary">Apply</button></form>
+<div class="mb-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
+  <div class="stat"><div class="stat-label">Total open</div><div class="stat-value"><%= fmt.peso(data.totals.total) %></div></div>
+  <% buckets.forEach(function (b) { %><div class="stat"><div class="stat-label"><%= b[1] %></div><div class="stat-value <%= b[0] !== 'current' && Number(data.totals[b[0]]) > 0 ? 'text-gold-600' : '' %>"><%= fmt.peso(data.totals[b[0]]) %></div></div><% }) %>
+</div>
+<div class="card mb-6">
+  <div class="card-header"><h2 class="card-title">By <%= isAR ? 'customer' : 'supplier' %></h2></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th><%= isAR ? 'Customer' : 'Supplier' %></th><% buckets.forEach(function (b) { %><th class="num"><%= b[1] %></th><% }) %><th class="num">Total</th><th></th></tr></thead><tbody>
+    <% data.parties.forEach(function (p) { %><tr><td><a class="link" href="/<%= isAR ? 'customers' : 'suppliers' %>/<%= p.party_id %>"><%= p.party_name %></a></td><% buckets.forEach(function (b) { %><td class="num"><%= Number(p[b[0]]) ? fmt.peso(p[b[0]]) : '—' %></td><% }) %><td class="num font-semibold"><%= fmt.peso(p.total) %></td>
+      <td class="text-right"><a class="btn-secondary btn-sm" href="/<%= isAR ? 'customers' : 'suppliers' %>/<%= p.party_id %>/statement">Statement</a></td></tr><% }) %>
+  </tbody></table><% if (!data.parties.length) { %><%- include('../partials/empty', { message: 'No open balances.', icon: 'check-circle-2' }) %><% } %></div>
+</div>
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Open documents</h2></div>
+  <div class="table-wrap"><table class="table"><thead><tr><th><%= isAR ? 'Invoice' : 'Bill' %></th><th><%= isAR ? 'Customer' : 'Supplier' %></th><th>Date</th><th>Due</th><th class="num">Days overdue</th><th class="num">Amount</th><th class="num">Balance</th><th>Status</th></tr></thead><tbody>
+    <% data.rows.forEach(function (r) { %><tr><td><a class="link font-mono text-xs" href="<%= isAR ? '/sales/invoices/' : '/finance/payables/' %><%= r.id %>"><%= r.doc_no %></a></td><td><%= r.party_name %></td><td><%= fmt.date(r.doc_date) %></td><td><%= fmt.date(r.due_date) %></td>
+      <td class="num <%= r.days_overdue > 0 ? 'text-red-700 font-medium' : '' %>"><%= r.days_overdue || '—' %></td><td class="num"><%= fmt.peso(r.amount) %></td><td class="num"><%= fmt.peso(r.balance) %></td><td><%- include('../partials/badge', { status: r.days_overdue > 0 ? 'OVERDUE' : r.status }) %></td></tr><% }) %>
+  </tbody></table></div>
+</div>

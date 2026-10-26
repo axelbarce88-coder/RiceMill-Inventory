@@ -1,0 +1,44 @@
+<%- include('../partials/page-header', { heading: 'New stock transfer' }) %>
+<% var lineRow = function (i, it) { return { i: i, it: it || {} }; }; %>
+<div class="card max-w-5xl">
+  <div class="card-body">
+    <%- include('../partials/form-errors') %>
+    <form method="post" action="/inventory/transfers" class="space-y-5" data-confirm="Post this transfer? Stock moves immediately.">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <input type="hidden" name="_idem" value="<%= newIdemKey() %>">
+      <div class="grid gap-4 sm:grid-cols-3">
+        <%- include('../partials/field', { name: 'transfer_date', label: 'Date', type: 'date', value: old.transfer_date, required: true }) %>
+        <%- include('../partials/field', { name: 'from_warehouse_id', label: 'From warehouse', type: 'select', value: old.from_warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+        <%- include('../partials/field', { name: 'to_warehouse_id', label: 'To warehouse', type: 'select', value: old.to_warehouse_id, required: true, options: warehouses.map(function (w) { return [w.id, w.code + ' — ' + w.name]; }) }) %>
+      </div>
+      <div>
+        <div class="mb-2 flex items-center justify-between"><h2 class="text-sm font-semibold">Lines</h2><button type="button" class="btn-secondary btn-sm" data-add-line><i data-lucide="plus" class="h-4 w-4"></i>Add line</button></div>
+        <div class="space-y-2" data-lines data-calc="none" data-next-index="<%= (old.items || []).length || 1 %>">
+          <% ((old.items && old.items.length) ? old.items : [{}]).forEach(function (it, i) { %>
+            <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+              <div class="sm:col-span-6"><label class="label" for="tp_<%= i %>">Product</label><select id="tp_<%= i %>" name="items[<%= i %>][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: it.product_id }) %></select>
+                <% if (errors['items.' + i + '.product_id']) { %><p class="field-error"><%= errors['items.' + i + '.product_id'] %></p><% } %></div>
+              <div class="sm:col-span-3"><label class="label" for="tq_<%= i %>">Quantity</label><input id="tq_<%= i %>" name="items[<%= i %>][quantity]" value="<%= it.quantity || '' %>" class="input text-right" inputmode="decimal" required>
+                <% if (errors['items.' + i + '.quantity']) { %><p class="field-error"><%= errors['items.' + i + '.quantity'] %></p><% } %></div>
+              <div class="sm:col-span-2"><label class="label" for="tu_<%= i %>">Unit</label><select id="tu_<%= i %>" name="items[<%= i %>][uom_code]" class="input" data-f="uom_code"><option value="<%= it.uom_code || 'KG' %>"><%= it.uom_code || 'KG' %></option></select></div>
+              <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+              <p class="help sm:col-span-12" data-stock-hint></p>
+            </div>
+          <% }) %>
+        </div>
+        <template data-line-template>
+          <div class="grid items-end gap-2 rounded-lg border border-stone-200 p-3 sm:grid-cols-12 dark:border-stone-700" data-line>
+            <div class="sm:col-span-6"><label class="label" for="tp___i__">Product</label><select id="tp___i__" name="items[__i__][product_id]" class="input" data-f="product_id" required><%- include('../partials/product-options', { productOptions: productOptions, selected: '' }) %></select></div>
+            <div class="sm:col-span-3"><label class="label" for="tq___i__">Quantity</label><input id="tq___i__" name="items[__i__][quantity]" class="input text-right" inputmode="decimal" required></div>
+            <div class="sm:col-span-2"><label class="label" for="tu___i__">Unit</label><select id="tu___i__" name="items[__i__][uom_code]" class="input" data-f="uom_code"><option value="KG">KG</option></select></div>
+            <div class="sm:col-span-1"><button type="button" class="btn-ghost w-full" data-remove-line aria-label="Remove line"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>
+            <p class="help sm:col-span-12" data-stock-hint></p>
+          </div>
+        </template>
+        <p class="help mt-2">Lots are taken first-expiry, first-in from the source warehouse.</p>
+      </div>
+      <%- include('../partials/field', { name: 'notes', label: 'Notes', value: old.notes }) %>
+      <div class="flex gap-2"><button class="btn-primary"><i data-lucide="arrow-left-right" class="h-4 w-4"></i>Post transfer</button><a href="/inventory/transfers" class="btn-secondary">Cancel</a></div>
+    </form>
+  </div>
+</div>

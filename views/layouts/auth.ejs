@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · <%= companyName %></title>
+  <link rel="stylesheet" href="/public/css/app.css">
+  <link rel="icon" href="/public/images/favicon.svg" type="image/svg+xml">
+  <script src="/public/js/theme-init.js"></script>
+</head>
+<body class="h-full">
+  <div class="flex min-h-full">
+    <div class="relative hidden w-1/2 flex-col justify-between overflow-hidden bg-brand-900 p-10 text-brand-50 lg:flex">
+      <div class="flex items-center gap-3">
+        <% if (hasLogo) { %><img src="/branding/logo" alt="" class="h-10 w-10 rounded-lg bg-white object-contain p-1"><% } else { %>
+        <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-gold-500 text-white"><i data-lucide="wheat" class="h-6 w-6"></i></span><% } %>
+        <div>
+          <div class="text-lg font-semibold text-white"><%= companyName %></div>
+          <div class="text-xs uppercase tracking-widest text-gold-200">RiceMill Pro</div>
+        </div>
+      </div>
+      <div class="max-w-md">
+        <h1 class="text-3xl font-semibold leading-tight text-white">From palay intake to milled rice sales, in one ledger.</h1>
+        <p class="mt-4 text-brand-100/80">Receiving with moisture and impurity deductions, milling yield tracking, inventory by lot, receivables, payables and audit-ready reports.</p>
+      </div>
+      <p class="text-xs text-brand-200/70">Authorized personnel only. All access is logged.</p>
+    </div>
+    <div class="flex flex-1 items-center justify-center px-4 py-12 sm:px-8">
+      <div class="w-full max-w-sm">
+        <div class="mb-8 flex items-center gap-3 lg:hidden">
+          <span class="flex h-10 w-10 items-center justify-center rounded-lg bg-brand-700 text-white"><i data-lucide="wheat" class="h-6 w-6"></i></span>
+          <div class="text-lg font-semibold"><%= companyName %></div>
+        </div>
+        <%- include('../partials/flash') %>
+        <%- body %>
+      </div>
+    </div>
+  </div>
+  <script src="/public/vendor/lucide.min.js"></script>
+  <script src="/public/js/app.js"></script>
+</body>
+</html>

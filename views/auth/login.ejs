@@ -1,0 +1,19 @@
+<h2 class="text-2xl font-semibold tracking-tight">Sign in</h2>
+<p class="mt-1 text-sm text-stone-500">Use the account issued by your administrator.</p>
+<% if (locals.notice) { %><div class="alert-info mt-5" role="status"><i data-lucide="info" class="mt-0.5 h-4 w-4 shrink-0"></i><span><%= notice %></span></div><% } %>
+<% if (errors._form) { %><div class="alert-error mt-5" role="alert"><i data-lucide="alert-circle" class="mt-0.5 h-4 w-4 shrink-0"></i><span><%= errors._form %></span></div><% } %>
+<form method="post" action="/login" class="mt-6 space-y-4" novalidate>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div>
+    <label class="label" for="username">Username</label>
+    <input id="username" name="username" class="input" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="50" value="<%= old.username || '' %>" autofocus>
+  </div>
+  <div>
+    <label class="label" for="password">Password</label>
+    <input id="password" name="password" type="password" class="input" autocomplete="current-password" required maxlength="128">
+  </div>
+  <button class="btn-primary w-full py-2.5">Sign in</button>
+</form>
+<p class="mt-6 text-center text-sm text-stone-500">
+  <% if (emailRecovery) { %><a href="/forgot-password" class="link">Forgot your password?</a><% } else { %>Forgot your password? Ask an administrator to reset it.<% } %>
+</p>

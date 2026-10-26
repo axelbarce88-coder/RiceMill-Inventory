@@ -1,0 +1,67 @@
+<% var manage = can(kind === 'supplier' ? 'suppliers.manage' : 'customers.manage'); %>
+<%- include('../partials/page-header', { heading: record.name, subtitle: record.code + ' · ' + fmt.label(record[kind + '_type']), actions: [
+  { label: 'Statement', href: base + '/' + record.id + '/statement', icon: 'file-text', kind: 'secondary' },
+  manage ? { label: 'Edit', href: base + '/' + record.id + '/edit', icon: 'pencil', kind: 'secondary' } : null,
+  kind === 'supplier' && can('purchasing.create') && !record.archived_at ? { label: 'New PO', href: '/purchasing/new?supplier_id=' + record.id, icon: 'plus' } : null,
+  kind === 'customer' && can('sales.create') && !record.archived_at ? { label: 'New sale', href: '/sales/new?customer_id=' + record.id, icon: 'plus' } : null ] }) %>
+<% if (record.archived_at) { %><div class="alert-warning mb-4"><i data-lucide="archive" class="mt-0.5 h-4 w-4 shrink-0"></i><span>Archived on <%= fmt.datetime(record.archived_at, tz) %>. It cannot be used on new documents.</span></div><% } %>
+<div class="mb-6 grid gap-4 sm:grid-cols-3">
+  <div class="stat"><div class="stat-label"><%= kind === 'supplier' ? 'Outstanding payable' : 'Outstanding receivable' %></div><div class="stat-value"><%= fmt.peso(summary.balance) %></div></div>
+  <% if (kind === 'supplier') { %>
+    <div class="stat"><div class="stat-label">Palay delivered (accepted)</div><div class="stat-value"><%= fmt.weight(summary.totals.kg) %></div><div class="stat-hint"><%= summary.totals.receipts %> confirmed receipts</div></div>
+    <div class="stat"><div class="stat-label">Total purchases</div><div class="stat-value"><%= fmt.peso(summary.totals.amount) %></div></div>
+  <% } else { %>
+    <div class="stat"><div class="stat-label">Total sales</div><div class="stat-value"><%= fmt.peso(summary.totals.sales) %></div><div class="stat-hint"><%= summary.totals.orders %> orders</div></div>
+    <div class="stat"><div class="stat-label">Available credit balance</div><div class="stat-value"><%= fmt.peso(record.credit_balance) %></div><div class="stat-hint">Credit limit: <%= record.credit_limit ? fmt.peso(record.credit_limit) : 'none' %></div></div>
+  <% } %>
+</div>
+<div class="grid gap-6 lg:grid-cols-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Details</h2><%- include('../partials/badge', { status: record.status }) %></div>
+    <dl class="dl card-body !grid-cols-1">
+      <div><dt>Contact</dt><dd><%= record.contact_person || '—' %></dd></div>
+      <div><dt>Phone</dt><dd><%= record.phone || '—' %></dd></div>
+      <div><dt>E-mail</dt><dd><%= record.email || '—' %></dd></div>
+      <div><dt>Address</dt><dd><%= record.address || '—' %></dd></div>
+      <div><dt>TIN</dt><dd><%= record.tin || '—' %></dd></div>
+      <div><dt>Payment terms</dt><dd><%= Number(record.payment_terms_days) ? record.payment_terms_days + ' days' : 'Cash / due on receipt' %></dd></div>
+      <div><dt>Notes</dt><dd class="whitespace-pre-line"><%= record.notes || '—' %></dd></div>
+    </dl>
+    <% if (manage) { %>
+      <div class="border-t border-stone-200 p-4 dark:border-stone-800">
+        <% if (record.archived_at) { %><%- include('../partials/action', { action: base + '/' + record.id + '/restore', label: 'Restore', icon: 'archive-restore', kind: 'secondary' }) %>
+        <% } else { %><%- include('../partials/action', { action: base + '/' + record.id + '/archive', label: 'Archive', icon: 'archive', kind: 'secondary', confirm: 'Archive this record? Its transaction history is kept.' }) %><% } %>
+      </div>
+    <% } %>
+  </div>
+  <div class="space-y-6 lg:col-span-2">
+    <% if (kind === 'supplier') { %>
+      <div class="card"><div class="card-header"><h2 class="card-title">Recent purchase orders</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>PO</th><th>Date</th><th>Status</th><th class="num">Estimated</th></tr></thead><tbody>
+        <% summary.pos.forEach(function (p) { %><tr><td><a class="link" href="/purchasing/<%= p.id %>"><%= p.po_no %></a></td><td><%= fmt.date(p.order_date) %></td><td><%- include('../partials/badge', { status: p.status }) %></td><td class="num"><%= fmt.peso(p.estimated_total) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.pos.length) { %><p class="p-4 text-sm text-stone-500">No purchase orders.</p><% } %></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Recent receipts</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>Receipt</th><th>Date</th><th>Status</th><th class="num">Accepted</th><th class="num">Amount</th></tr></thead><tbody>
+        <% summary.receipts.forEach(function (g) { %><tr><td><a class="link" href="/receiving/<%= g.id %>"><%= g.receipt_no %></a></td><td><%= fmt.date(g.receipt_date) %></td><td><%- include('../partials/badge', { status: g.status }) %></td><td class="num"><%= fmt.kg(g.total_accepted_kg) %></td><td class="num"><%= fmt.peso(g.total_amount) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.receipts.length) { %><p class="p-4 text-sm text-stone-500">No receipts.</p><% } %></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Bills &amp; payments</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>Document</th><th>Date</th><th>Status</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>
+        <% summary.bills.forEach(function (b) { %><tr><td><a class="link" href="/finance/payables/<%= b.id %>"><%= b.bill_no %></a></td><td><%= fmt.date(b.bill_date) %> · due <%= fmt.date(b.due_date) %></td><td><%- include('../partials/badge', { status: b.status }) %></td><td class="num"><%= fmt.peso(b.amount) %></td><td class="num"><%= fmt.peso(Number(b.amount) - Number(b.amount_paid)) %></td></tr><% }) %>
+        <% summary.payments.forEach(function (p) { %><tr><td><a class="link" href="/payments/<%= p.id %>"><%= p.payment_no %></a></td><td><%= fmt.date(p.payment_date) %></td><td><%- include('../partials/badge', { status: p.status }) %></td><td class="num"><%= fmt.peso(p.amount) %></td><td class="num text-xs text-stone-500"><%= fmt.label(p.method) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.bills.length && !summary.payments.length) { %><p class="p-4 text-sm text-stone-500">No bills or payments.</p><% } %></div></div>
+    <% } else { %>
+      <div class="card"><div class="card-header"><h2 class="card-title">Recent orders</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>Order</th><th>Date</th><th>Status</th><th class="num">Total</th></tr></thead><tbody>
+        <% summary.orders.forEach(function (o) { %><tr><td><a class="link" href="/sales/<%= o.id %>"><%= o.so_no %></a></td><td><%= fmt.date(o.order_date) %></td><td><%- include('../partials/badge', { status: o.status }) %></td><td class="num"><%= fmt.peso(o.grand_total) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.orders.length) { %><p class="p-4 text-sm text-stone-500">No orders.</p><% } %></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Invoices</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>Invoice</th><th>Date</th><th>Due</th><th>Status</th><th class="num">Total</th><th class="num">Balance</th></tr></thead><tbody>
+        <% summary.invoices.forEach(function (i) { %><tr><td><a class="link" href="/sales/invoices/<%= i.id %>"><%= i.invoice_no %></a></td><td><%= fmt.date(i.invoice_date) %></td><td><%= fmt.date(i.due_date) %></td><td><%- include('../partials/badge', { status: i.status }) %></td><td class="num"><%= fmt.peso(i.total_amount) %></td><td class="num"><%= fmt.peso(Number(i.total_amount) - Number(i.amount_paid) - Number(i.amount_credited)) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.invoices.length) { %><p class="p-4 text-sm text-stone-500">No invoices.</p><% } %></div></div>
+      <div class="card"><div class="card-header"><h2 class="card-title">Payments</h2></div><div class="table-wrap"><table class="table">
+        <thead><tr><th>Payment</th><th>Date</th><th>Type</th><th>Method</th><th>Status</th><th class="num">Amount</th></tr></thead><tbody>
+        <% summary.payments.forEach(function (p) { %><tr><td><a class="link" href="/payments/<%= p.id %>"><%= p.payment_no %></a></td><td><%= fmt.date(p.payment_date) %></td><td><%= fmt.label(p.payment_type) %></td><td><%= fmt.label(p.method) %><%= p.reference_no ? ' · ' + p.reference_no : '' %></td><td><%- include('../partials/badge', { status: p.status }) %></td><td class="num"><%= fmt.peso(p.amount) %></td></tr><% }) %>
+        </tbody></table><% if (!summary.payments.length) { %><p class="p-4 text-sm text-stone-500">No payments.</p><% } %></div></div>
+    <% } %>
+  </div>
+</div>
