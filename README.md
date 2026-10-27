@@ -83,13 +83,20 @@ npm run migrate:status
 
 ## 6. Create the first administrator
 
-There is no default account and no default password. The one-time setup command creates the first Super Admin and disables itself once one exists:
+There is no default account and no default password. Set the first Super Admin in `.env`:
 
 ```bash
-npm run setup:admin -- --username admin --name "Maria Santos" --email owner@example.ph
+ADMIN_USERNAME=admin
+ADMIN_FULL_NAME=Maria Santos
+ADMIN_EMAIL=owner@example.ph
+ADMIN_PASSWORD=...        # min. 10 characters, letters and numbers, must not contain the username
 ```
 
-It prompts for the password without echoing it. The password needs at least 10 characters, with letters and numbers. For unattended provisioning, set `ADMIN_PASSWORD` for that single command, then remove it from the environment.
+On startup, the server creates this account if no Super Admin exists yet. Once one exists, these values are ignored, so you can remove `ADMIN_PASSWORD` after your first sign-in. If the values are invalid, the server refuses to start and tells you why.
+
+Alternatively, `npm run setup:admin -- --username admin --name "Maria Santos"` does the same once. It takes values from its arguments, falls back to `ADMIN_*` in `.env`, and prompts for anything still missing.
+
+**MySQL Workbench:** [docs/ricemill_pro_full.sql](docs/ricemill_pro_full.sql) is the complete database (schema, triggers and the required reference data, with no users). It can be run in place of `npm run migrate`. Section 3 of the file, commented out, creates the app's MySQL users and grants.
 
 ## 7. Optional: load demo data
 

@@ -45,6 +45,10 @@ const schema = z.object({
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().optional(),
+  ADMIN_USERNAME: z.string().optional(),
+  ADMIN_FULL_NAME: z.string().optional(),
+  ADMIN_EMAIL: z.string().optional(),
+  ADMIN_PASSWORD: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);
@@ -108,6 +112,13 @@ module.exports = {
     user: env.SMTP_USER,
     password: env.SMTP_PASSWORD,
     from: env.SMTP_FROM,
+  },
+  // First Super Admin, created at startup only while none exists (src/services/adminBootstrap.js)
+  admin: {
+    username: env.ADMIN_USERNAME || '',
+    fullName: env.ADMIN_FULL_NAME || 'Administrator',
+    email: env.ADMIN_EMAIL || null,
+    password: env.ADMIN_PASSWORD || '',
   },
   bcryptRounds: isTest ? 4 : 12,
 };
